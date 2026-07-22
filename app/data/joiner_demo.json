@@ -1,0 +1,22 @@
+[
+  {
+    "day": 1,
+    "title": "Account setup",
+    "details": "Create accounts, install required tools, and confirm access to shared drives."
+  },
+  {
+    "day": 2,
+    "title": "Team introductions",
+    "details": "Meet the team, review the org chart, and understand your primary stakeholders."
+  },
+  {
+    "day": 3,
+    "title": "Process orientation",
+    "details": "Review the release process, incident handling steps, and communication expectations."
+  },
+  {
+    "day": 4,
+    "title": "First deliverable",
+    "details": "Pick a small task, ask for feedback, and document your learning."
+  }
+]

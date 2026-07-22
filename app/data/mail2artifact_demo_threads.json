@@ -1,0 +1,61 @@
+[
+  {
+    "id": "demo_payment_gateway",
+    "subject": "MOM: Payment Gateway Redesign (Stripe + 3DS)",
+    "snippet": "Decision to move to Stripe PaymentIntents, add 3DS step-up, and improve retry + webhook handling. Action items assigned.",
+    "lastDate": "2026-07-12",
+    "messages": [
+      {
+        "id": "demo_payment_gateway_msg1",
+        "from": "Priya (PM) <priya@example.com>",
+        "date": "2026-07-12 10:05",
+        "snippet": "We aligned on Stripe PI + 3DS and rollout plan...",
+        "body": "Subject: MOM: Payment Gateway Redesign (Stripe + 3DS)\n\nAttendees: PM, Eng Lead, QA, Compliance\n\nContext:\n- Current checkout failures ~2.1% due to bank declines and timeouts\n- Need support for 3DS step-up authentication\n\nDecisions:\n- Use Stripe PaymentIntents API with automatic_payment_methods\n- Introduce 3DS step-up for EU cards and high-risk transactions\n- Implement idempotency keys for all payment create/confirm requests\n\nRisks:\n- Webhook ordering + retries can cause double-processing\n- SCA exemptions may vary by issuer\n\nAction Items:\n- Eng: draft sequence diagram (Payments + Webhooks)\n- QA: define E2E scenarios for 3DS flows\n- PM: confirm rollout timeline with Support"
+      },
+      {
+        "id": "demo_payment_gateway_msg2",
+        "from": "Arjun (Eng Lead) <arjun@example.com>",
+        "date": "2026-07-12 12:40",
+        "snippet": "Proposed API contract + webhook processing design...",
+        "body": "Follow-up:\n\nProposed integration notes:\n- Backend will create PaymentIntent and return client_secret\n- Frontend confirms via Stripe.js and handles 3DS challenge\n- Webhook handler processes payment_intent.succeeded/failed with dedupe on event.id\n\nNon-functional:\n- P95 latency target < 250ms for create intent\n- Ensure replay protection and audit logging\n\nOpen questions:\n- Do we require manual review for high-risk BINs?\n- Should we run shadow mode for 1 week?"
+      }
+    ]
+  },
+  {
+    "id": "demo_ai_support",
+    "subject": "MOM: AI Customer Support Assistant (Gemini RAG)",
+    "snippet": "Scope for RAG-based support bot, guardrails, evaluation plan, and rollout to Tier-1 agents.",
+    "lastDate": "2026-07-08",
+    "messages": [
+      {
+        "id": "demo_ai_support_msg1",
+        "from": "Sonia (BA) <sonia@example.com>",
+        "date": "2026-07-08 09:20",
+        "snippet": "We reviewed intents, knowledge sources, and safety...",
+        "body": "Subject: MOM: AI Customer Support Assistant\n\nGoals:\n- Deflect repetitive Tier-1 tickets by 25%\n- Reduce average handle time by 15%\n\nApproach:\n- Use RAG over Help Center + internal runbooks\n- Add refusal policy for account access and payments\n\nDecisions:\n- Start with FAQ + order tracking\n- Provide citations in the agent view\n\nMetrics:\n- Deflection rate, CSAT impact, hallucination rate (manual audit)\n\nAction items:\n- Data: curate top 200 articles\n- Eng: implement retrieval + prompt templates\n- QA: build evaluation set of 150 test questions"
+      },
+      {
+        "id": "demo_ai_support_msg2",
+        "from": "Meera (Security) <meera@example.com>",
+        "date": "2026-07-08 11:05",
+        "snippet": "Security constraints and PII handling...",
+        "body": "Security notes:\n- No PII in prompts beyond last-4 order id\n- Mask emails/phones in logs\n- Rate-limit access per agent\n- Add prompt injection detection and block external URL instructions"
+      }
+    ]
+  },
+  {
+    "id": "demo_exec_analytics",
+    "subject": "MOM: Q3 Executive Analytics Dashboard",
+    "snippet": "Dashboard KPIs, data latency, access model, and phased delivery plan for Q3.",
+    "lastDate": "2026-07-02",
+    "messages": [
+      {
+        "id": "demo_exec_analytics_msg1",
+        "from": "Nikhil (C-Suite) <nikhil@example.com>",
+        "date": "2026-07-02 08:55",
+        "snippet": "Need single dashboard for revenue, churn, and cohort health...",
+        "body": "Subject: MOM: Q3 Executive Analytics Dashboard\n\nExecutive asks:\n- One dashboard with revenue, churn, ARPA, retention cohorts, and pipeline\n- Weekly executive email summary\n\nConstraints:\n- Data freshness: daily by 9am\n- Access: leadership + finance only\n\nDecisions:\n- Phase 1: core KPIs + alerts\n- Phase 2: cohort deep-dive + drilldowns\n\nAction items:\n- Data: confirm metric definitions\n- Eng: propose architecture (warehouse + semantic layer)\n- PM: draft PRD and delivery milestones"
+      }
+    ]
+  }
+]

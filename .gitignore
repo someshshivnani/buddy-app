@@ -1,0 +1,4 @@
+.env
+app/confluence_config.json
+app/__pycache__/
+app/gmail_tokens.json

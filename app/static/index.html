@@ -1,0 +1,1959 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Buddy App</title>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; background: #f6f8fb; color: #14213d; }
+      
+      .header { 
+        background: white; 
+        border-bottom: 1px solid #e2e8f0; 
+        padding: 16px 24px; 
+        display: flex; 
+        justify-content: space-between; 
+        align-items: center;
+      }
+      .header-left { display: flex; align-items: center; gap: 12px; }
+      .logo { font-size: 18px; font-weight: 600; color: #14213d; }
+      .header-right { display: flex; align-items: center; gap: 12px; }
+      .user-badge { background: #2563eb; color: white; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 12px; }
+      
+      .main-layout { display: flex; min-height: calc(100vh - 61px); }
+      
+      .sidebar { 
+        width: 240px; 
+        background: white; 
+        border-right: 1px solid #e2e8f0; 
+        padding: 24px 0;
+        overflow-y: auto;
+      }
+      
+      .sidebar-section { margin-bottom: 24px; }
+      .sidebar-section-title { 
+        font-size: 11px; 
+        font-weight: 700; 
+        text-transform: uppercase; 
+        letter-spacing: 0.5px; 
+        color: #64748b; 
+        padding: 0 16px; 
+        margin-bottom: 8px; 
+      }
+      
+      .sidebar-item { 
+        padding: 10px 16px; 
+        cursor: pointer; 
+        border-left: 3px solid transparent; 
+        font-size: 14px; 
+        transition: all 0.2s;
+      }
+      
+      .sidebar-item:hover { background: #f1f5f9; }
+      .sidebar-item.active { 
+        background: #eff6ff; 
+        border-left-color: #2563eb; 
+        color: #2563eb; 
+        font-weight: 500;
+      }
+      
+      .content { 
+        flex: 1; 
+        padding: 24px; 
+        overflow-y: auto;
+      }
+      
+      .card { 
+        background: white; 
+        border-radius: 12px; 
+        padding: 24px; 
+        box-shadow: 0 1px 3px rgba(0,0,0,0.08); 
+        margin-bottom: 20px; 
+      }
+      
+      .card h2 { 
+        font-size: 20px; 
+        margin-bottom: 8px; 
+        color: #14213d;
+      }
+      
+      .card p { 
+        color: #64748b; 
+        margin-bottom: 16px; 
+        font-size: 14px;
+      }
+      
+      input, select, textarea, button { 
+        width: 100%; 
+        padding: 10px; 
+        border-radius: 6px; 
+        border: 1px solid #dfe3ea; 
+        font-size: 14px; 
+        margin-top: 8px; 
+        font-family: inherit;
+      }
+      
+      button { 
+        background: #2563eb; 
+        color: white; 
+        border: none; 
+        cursor: pointer; 
+        font-weight: 500;
+        transition: background 0.2s;
+      }
+      
+      button:hover { background: #1d4ed8; }
+      
+      .result { 
+        white-space: pre-wrap; 
+        background: #f8fafc; 
+        border-radius: 6px; 
+        padding: 12px; 
+        margin-top: 12px; 
+        font-size: 13px;
+        border: 1px solid #e2e8f0;
+      }
+      
+      .status-panel,
+      .helper-panel {
+        margin-top: 20px;
+        padding: 16px;
+        border-radius: 6px;
+        border: 1px solid #bfdbfe;
+        background: #f0f9ff;
+      }
+
+      .helper-panel {
+        border-color: #fde68a;
+        background: #fef3c7;
+      }
+
+      .panel-title {
+        margin-top: 0;
+        font-size: 14px;
+      }
+
+      .subsection {
+        margin-top: 20px;
+        padding-top: 20px;
+        border-top: 1px solid #e2e8f0;
+      }
+
+      .space-list {
+        margin-top: 16px;
+        display: grid;
+        gap: 12px;
+      }
+
+      .space-item {
+        padding: 14px;
+        border: 1px solid #dbeafe;
+        border-radius: 8px;
+        background: #f8fbff;
+      }
+
+      .space-item-title {
+        font-size: 14px;
+        font-weight: 600;
+        color: #1e3a8a;
+      }
+
+      .space-item-meta {
+        margin-top: 6px;
+        font-size: 12px;
+        color: #64748b;
+        line-height: 1.6;
+      }
+
+      .space-actions {
+        display: flex;
+        gap: 8px;
+        margin-top: 12px;
+      }
+
+      .space-actions button {
+        margin-top: 0;
+      }
+
+      .knowledge-shell {
+        background: #fbfcff;
+        border: 1px solid #e5e7eb;
+        border-radius: 22px;
+        padding: 18px;
+        min-height: calc(100vh - 150px);
+        display: flex;
+        flex-direction: column;
+      }
+
+      .knowledge-thread {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+
+      .knowledge-row {
+        display: flex;
+        gap: 14px;
+        align-items: flex-start;
+      }
+
+      .knowledge-row.user {
+        justify-content: flex-end;
+      }
+
+      .knowledge-avatar {
+        width: 38px;
+        height: 38px;
+        border-radius: 999px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 16px;
+        flex-shrink: 0;
+      }
+
+      .knowledge-avatar.bot {
+        background: linear-gradient(135deg, #7c3aed, #4f46e5);
+        color: white;
+        box-shadow: 0 10px 24px rgba(79,70,229,0.18);
+      }
+
+      .knowledge-avatar.user {
+        background: #ffffff;
+        color: #0f172a;
+        border: 1px solid #dbe1ea;
+      }
+
+      .knowledge-bubble {
+        max-width: min(820px, 100%);
+        border-radius: 20px;
+        padding: 18px 18px 16px;
+        border: 1px solid #e5e7eb;
+        background: #eef2f7;
+        color: #1f2937;
+        line-height: 1.65;
+      }
+
+      .knowledge-row.user .knowledge-bubble {
+        background: #eef0ff;
+        border-color: #c7d2fe;
+        color: #1f2937;
+      }
+
+      .knowledge-intro-title {
+        font-size: 20px;
+        font-weight: 800;
+        color: #111827;
+        margin-bottom: 6px;
+      }
+
+      .knowledge-intro-copy {
+        font-size: 15px;
+        color: #475569;
+      }
+
+      .knowledge-status-line {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        flex-wrap: wrap;
+        margin-top: 12px;
+      }
+
+      .knowledge-status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 12px;
+        border-radius: 999px;
+        background: #ffffff;
+        border: 1px solid #dbe1ea;
+        font-size: 12px;
+        font-weight: 700;
+        color: #4338ca;
+      }
+
+      .knowledge-status-meta {
+        font-size: 12px;
+        color: #64748b;
+      }
+
+      .knowledge-answer {
+        white-space: pre-wrap;
+        font-size: 14px;
+        color: #1f2937;
+      }
+
+      .knowledge-meta {
+        margin-top: 14px;
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .knowledge-meta-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 7px 11px;
+        border-radius: 999px;
+        background: #ffffff;
+        border: 1px solid #dbe1ea;
+        font-size: 12px;
+        color: #475569;
+      }
+
+      .knowledge-error {
+        margin-top: 12px;
+        padding: 10px 12px;
+        border-radius: 14px;
+        background: #fff1f2;
+        border: 1px solid #fecdd3;
+        color: #be123c;
+        font-size: 12px;
+      }
+
+      .knowledge-tip {
+        margin-top: 14px;
+        font-size: 13px;
+        color: #475569;
+        font-style: italic;
+      }
+
+      .knowledge-sources {
+        margin-top: 16px;
+        display: grid;
+        gap: 10px;
+      }
+
+      .knowledge-source-card {
+        border: 1px solid #d9def8;
+        background: #f8faff;
+        border-radius: 14px;
+        padding: 12px 14px;
+      }
+
+      .knowledge-source-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .knowledge-source-label {
+        font-size: 12px;
+        font-weight: 700;
+        color: #2563eb;
+      }
+
+      .knowledge-source-title {
+        font-size: 13px;
+        font-weight: 700;
+        color: #111827;
+      }
+
+      .knowledge-source-meta {
+        margin-top: 6px;
+        font-size: 12px;
+        color: #64748b;
+      }
+
+      .knowledge-source-link {
+        color: #6366f1;
+        font-size: 12px;
+        font-weight: 600;
+        text-decoration: none;
+      }
+
+      .knowledge-source-link:hover {
+        text-decoration: underline;
+      }
+
+      .knowledge-composer {
+        margin-top: 20px;
+        border-top: 1px solid #e5e7eb;
+        padding-top: 14px;
+      }
+
+      .knowledge-quick-row {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 12px;
+      }
+
+      .knowledge-quick-btn {
+        width: auto;
+        margin-top: 0;
+        padding: 10px 14px;
+        border-radius: 999px;
+        background: #ffffff;
+        color: #475569;
+        border: 1px solid #e2e8f0;
+        font-size: 13px;
+      }
+
+      .knowledge-quick-btn:hover {
+        background: #f8fafc;
+      }
+
+      .knowledge-input-row {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+      }
+
+      .knowledge-input-wrap {
+        flex: 1;
+        position: relative;
+      }
+
+      .knowledge-input {
+        margin-top: 0;
+        border-radius: 16px;
+        padding: 14px 52px 14px 16px;
+        border-color: #dbe1ea;
+        background: #ffffff;
+      }
+
+      .knowledge-send-btn {
+        width: 48px;
+        height: 48px;
+        min-width: 48px;
+        margin-top: 0;
+        border-radius: 16px;
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        background: linear-gradient(135deg, #7c3aed, #4f46e5);
+        box-shadow: 0 10px 24px rgba(79,70,229,0.18);
+      }
+
+      .knowledge-loading {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        color: #4f46e5;
+      }
+
+      .knowledge-loading-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+        background: #6366f1;
+        animation: knowledgePulse 1.2s infinite ease-in-out;
+      }
+
+      @keyframes knowledgePulse {
+        0%, 100% { opacity: 0.3; transform: scale(0.9); }
+        50% { opacity: 1; transform: scale(1.1); }
+      }
+
+      .m2a-shell {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 20px;
+        padding: 18px;
+      }
+
+      .m2a-topbar {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        align-items: center;
+        flex-wrap: wrap;
+        padding: 16px 18px;
+        border-radius: 18px;
+        background: #0f172a;
+        color: white;
+      }
+
+      .m2a-brand {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+      }
+
+      .m2a-brand-icon {
+        width: 42px;
+        height: 42px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #6366f1, #2563eb);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+      }
+
+      .m2a-chipbar {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+
+      .m2a-mode-btn,
+      .m2a-google-btn,
+      .m2a-pill,
+      .m2a-toolbar-btn,
+      .m2a-card {
+        border: 1px solid #cbd5e1;
+      }
+
+      .m2a-mode-btn,
+      .m2a-google-btn,
+      .m2a-pill,
+      .m2a-toolbar-btn {
+        width: auto;
+        margin-top: 0;
+        padding: 10px 14px;
+        border-radius: 12px;
+        background: #ffffff;
+        color: #0f172a;
+      }
+
+      .m2a-mode-btn.dark {
+        background: rgba(255,255,255,0.06);
+        color: #e2e8f0;
+        border-color: rgba(255,255,255,0.12);
+      }
+
+      .m2a-mode-btn.active {
+        background: #2563eb;
+        color: white;
+        border-color: #2563eb;
+      }
+
+      .m2a-google-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 600;
+      }
+
+      .m2a-step {
+        margin-top: 18px;
+        border: 1px solid #e2e8f0;
+        background: #ffffff;
+        border-radius: 18px;
+        padding: 18px;
+      }
+
+      .m2a-step-title {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        font-size: 16px;
+        font-weight: 800;
+        color: #334155;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+      }
+
+      .m2a-step-subtitle {
+        margin-top: 10px;
+        color: #64748b;
+        font-size: 14px;
+        line-height: 1.6;
+      }
+
+      .m2a-fetch-row {
+        display: flex;
+        gap: 12px;
+        margin-top: 16px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+
+      .m2a-fetch-row .fetch-input-wrap {
+        flex: 1;
+        min-width: 260px;
+      }
+
+      .m2a-samples {
+        margin-top: 14px;
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+
+      .m2a-pill {
+        background: #f1f5f9;
+        color: #475569;
+        padding: 8px 12px;
+        border-radius: 10px;
+        font-size: 13px;
+      }
+
+      .m2a-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 14px;
+        margin-top: 14px;
+      }
+
+      .m2a-card {
+        width: 100%;
+        margin-top: 0;
+        text-align: left;
+        border-radius: 16px;
+        background: #ffffff;
+        color: #0f172a;
+        padding: 18px;
+        box-shadow: none;
+      }
+
+      .m2a-card.active {
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 2px rgba(59,130,246,0.15);
+        background: #eff6ff;
+      }
+
+      .m2a-card-tag {
+        float: right;
+        background: #e2e8f0;
+        color: #64748b;
+        border-radius: 999px;
+        padding: 4px 10px;
+        font-size: 12px;
+        font-weight: 700;
+      }
+
+      .m2a-metrics {
+        font-size: 12px;
+        color: #64748b;
+      }
+
+      .m2a-runbar {
+        margin-top: 14px;
+        display: flex;
+        justify-content: flex-end;
+      }
+
+      .m2a-run-btn {
+        width: auto;
+        min-width: 180px;
+        border-radius: 12px;
+        padding: 12px 20px;
+      }
+
+      @media (max-width: 768px) {
+        .knowledge-shell {
+          padding: 14px;
+          min-height: auto;
+        }
+
+        .knowledge-row {
+          gap: 10px;
+        }
+
+        .knowledge-bubble {
+          border-radius: 18px;
+          padding: 14px;
+        }
+
+        .knowledge-input-row {
+          align-items: stretch;
+        }
+
+        .m2a-topbar {
+          align-items: flex-start;
+        }
+
+        .m2a-fetch-row {
+          flex-direction: column;
+          align-items: stretch;
+        }
+
+        .m2a-runbar {
+          justify-content: stretch;
+        }
+
+        .m2a-run-btn {
+          width: 100%;
+        }
+      }
+
+      .button-secondary {
+        background: #475569;
+      }
+
+      .button-secondary:hover {
+        background: #334155;
+      }
+
+      .button-danger {
+        background: #dc2626;
+      }
+
+      .button-danger:hover {
+        background: #b91c1c;
+      }
+
+      .toast {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        min-width: 300px;
+        max-width: 420px;
+        padding: 14px 16px;
+        border-radius: 12px;
+        background: #0f172a;
+        color: #ffffff;
+        box-shadow: 0 14px 30px rgba(15, 23, 42, 0.18);
+        z-index: 120;
+        border-left: 5px solid #2563eb;
+      }
+
+      .toast.success {
+        border-left-color: #16a34a;
+      }
+
+      .toast.error {
+        border-left-color: #dc2626;
+      }
+
+      .toast.hidden {
+        display: none;
+      }
+
+      .hidden { display: none; }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <div class="header-left">
+        <div class="logo">ABC Buddy</div>
+        <span style="color: #999; font-size: 12px;">ENTERPRISE AI HUB</span>
+      </div>
+      <div class="header-right">
+        <span style="font-size: 13px; color: #64748b;">Developer</span>
+        <div class="user-badge">AR</div>
+      </div>
+    </div>
+
+    <div class="main-layout">
+      <div class="sidebar">
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">CORE WORKSPACE</div>
+          <div class="sidebar-item active" data-target="knowledge">📊 Dashboard</div>
+          <div class="sidebar-item" data-target="knowledge">📚 Knowledge Navigator</div>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">PEOPLE & ACCESS</div>
+          <div class="sidebar-item" data-target="joiner">👥 New Joiner Onboarding</div>
+          <div class="sidebar-item" data-target="hr">📋 HR Policy Chatbot</div>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">SYSTEM ADMIN</div>
+          <div class="sidebar-item" data-target="mom">✉️ Mail2Artifact</div>
+          <div class="sidebar-item" data-target="admin">⚙️ ADMIN</div>
+        </div>
+      </div>
+
+      <div class="content">
+
+        <div id="knowledge" class="card">
+          <div class="knowledge-shell">
+            <div id="knowledgeThread" class="knowledge-thread">
+              <div class="knowledge-row">
+                <div class="knowledge-avatar bot">🤖</div>
+                <div class="knowledge-bubble">
+                  <div class="knowledge-intro-title">Hello! I am your Knowledge Navigator AI.</div>
+                  <div class="knowledge-intro-copy">
+                    I am connected to your enterprise Confluence spaces. Ask me anything about deployment pipelines, security standards, architecture decision records, onboarding guides, or team operating procedures.
+                  </div>
+                  <div class="knowledge-status-line">
+                    <div id="knowledgeConnectedSpaces" class="knowledge-status-pill">Connected spaces: loading...</div>
+                    <div id="knowledgeRuntimeHint" class="knowledge-status-meta">Searches indexed chunks, uses vector retrieval when configured, and returns source links.</div>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+            <div class="knowledge-composer">
+              <div class="knowledge-quick-row">
+                <button class="knowledge-quick-btn" onclick="setKnowledgeQuestion('How do I deploy microservices to AWS staging?')">How do I deploy microservices to AWS staging?</button>
+                <button class="knowledge-quick-btn" onclick="setKnowledgeQuestion('What is our password & MFA security policy?')">What is our password & MFA security policy?</button>
+                <button class="knowledge-quick-btn" onclick="setKnowledgeQuestion('Where is the Auth JWT architecture decision record?')">Where is the Auth JWT architecture decision record?</button>
+              </div>
+              <div class="knowledge-input-row">
+                <div class="knowledge-input-wrap">
+                  <input id="knowledgeQuestion" class="knowledge-input" placeholder="Ask Knowledge Navigator about Confluence pages..." />
+                </div>
+                <button class="knowledge-send-btn" onclick="askKnowledge()" title="Ask Knowledge Navigator">↗</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="mom" class="card hidden">
+          <div class="m2a-shell">
+            <div class="m2a-topbar">
+              <div class="m2a-brand">
+                <div class="m2a-brand-icon">✉️</div>
+                <div>
+                  <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+                    <div style="font-size:18px; font-weight:700;">Mail2Artifact</div>
+                    <span style="font-size:12px; background:rgba(99,102,241,0.18); color:#a5b4fc; padding:4px 10px; border-radius:999px; font-weight:700;">BA Assistant</span>
+                  </div>
+                  <div style="font-size:13px; color:#94a3b8; margin-top:4px;">Convert MOM email threads into PRDs, User Stories & Architecture Specs</div>
+                </div>
+              </div>
+              <div class="m2a-chipbar">
+                <button id="m2aModeDemoBtn" class="m2a-mode-btn dark active" onclick="m2aSetMode('demo')">Demo Mailbox</button>
+                <button id="m2aModeGmailBtn" class="m2a-mode-btn dark" onclick="m2aSetMode('gmail')">Live Gmail</button>
+                <button class="m2a-mode-btn dark" onclick="m2aToggleHistory()">Workspace</button>
+                <button class="m2a-google-btn" onclick="m2aConnectGmail()">Sign in with Google</button>
+              </div>
+            </div>
+
+            <div class="m2a-step">
+              <div class="m2a-step-title">
+                <span>1. Provide Partial Subject Line</span>
+                <button class="m2a-toolbar-btn" onclick="m2aToggleHow()">How it works</button>
+              </div>
+              <div class="m2a-step-subtitle">
+                Enter the exact or partial subject line of your Minutes of Meeting (MOM) or email thread. Mail2Artifact will query demo threads or your Gmail inbox for related messages.
+              </div>
+              <div id="m2aHow" class="helper-panel hidden" style="margin-top:12px;">
+                <h3 class="panel-title" style="color:#92400e;">How it works</h3>
+                <div style="font-size:13px; color:#92400e; line-height:1.5;">
+                  1) Provide a full or partial subject line. 2) Review thread messages and keep only the relevant ones selected. 3) Choose the artifact format and target audience tone. 4) Click Run to generate the artifact.
+                </div>
+              </div>
+              <div class="m2a-fetch-row">
+                <div class="fetch-input-wrap">
+                  <input id="m2aQuery" placeholder="MOM: Payment Gateway" />
+                </div>
+                <button class="m2a-run-btn" onclick="m2aSearch()">Fetch Emails →</button>
+              </div>
+              <div class="m2a-samples">
+                <span style="font-size:13px; color:#f59e0b; font-weight:700;">Quick Samples:</span>
+                <button class="m2a-pill" onclick="m2aUseSample('MOM: Payment Gateway')">MOM: Payment Gateway</button>
+                <button class="m2a-pill" onclick="m2aUseSample('MOM: AI Support Bot')">MOM: AI Support Bot</button>
+                <button class="m2a-pill" onclick="m2aUseSample('MOM: Analytics')">MOM: Analytics</button>
+                <button class="m2a-pill" onclick="m2aUseSample('Sprint Planning')">Sprint Planning</button>
+                <button class="m2a-pill" onclick="m2aUseSample('Architecture Sync')">Architecture Sync</button>
+              </div>
+              <div id="m2aModeNotice" style="margin-top:10px; font-size:12px; color:#64748b;"></div>
+            </div>
+
+            <div class="m2a-step">
+              <div class="m2a-step-title">
+                <span id="m2aStep2Title">2. Review & Select Email Messages (0 of 0 selected)</span>
+              </div>
+              <div id="m2aThreads" style="margin-top:12px;"></div>
+            </div>
+
+            <div class="m2a-step">
+              <div class="m2a-step-title">
+                <span>3. Output Format & Artifact Settings</span>
+              </div>
+              <input id="m2aArtifactType" type="hidden" value="prd" />
+              <div class="m2a-grid">
+                <button id="m2aCard_prd" class="m2a-card active" onclick="m2aChooseArtifact('prd')">
+                  <span class="m2a-card-tag">Most Popular</span>
+                  <div style="font-size:20px;">📄</div>
+                  <div style="font-size:15px; font-weight:700; margin-top:12px;">PRD (Product Requirement Document)</div>
+                  <div style="margin-top:8px; font-size:13px; color:#1d4ed8;">Full PM/BA spec with Executive Summary, Functional & Non-Functional Requirements, Edge Cases, Out-of-Scope, and Action Matrix.</div>
+                </button>
+                <button id="m2aCard_user_stories" class="m2a-card" onclick="m2aChooseArtifact('user_stories')">
+                  <span class="m2a-card-tag">Agile Ready</span>
+                  <div style="font-size:20px;">✅</div>
+                  <div style="font-size:15px; font-weight:700; margin-top:12px;">User Stories & Acceptance Criteria</div>
+                  <div style="margin-top:8px; font-size:13px; color:#64748b;">Agile backlog items with role statements, priorities, story points, and Gherkin scenarios.</div>
+                </button>
+                <button id="m2aCard_tech_spec" class="m2a-card" onclick="m2aChooseArtifact('tech_spec')">
+                  <span class="m2a-card-tag">Engineering</span>
+                  <div style="font-size:20px;">🧱</div>
+                  <div style="font-size:15px; font-weight:700; margin-top:12px;">Technical Specification</div>
+                  <div style="margin-top:8px; font-size:13px; color:#64748b;">Architecture overview, tradeoffs, APIs, schemas, security guidelines, and rollout plan.</div>
+                </button>
+                <button id="m2aCard_exec_mom" class="m2a-card" onclick="m2aChooseArtifact('exec_mom')">
+                  <span class="m2a-card-tag">Executive</span>
+                  <div style="font-size:20px;">🗂️</div>
+                  <div style="font-size:15px; font-weight:700; margin-top:12px;">Executive MOM Summary</div>
+                  <div style="margin-top:8px; font-size:13px; color:#64748b;">High-level summary of decisions, open risks, and owner action items.</div>
+                </button>
+                <button id="m2aCard_jira_matrix" class="m2a-card" onclick="m2aChooseArtifact('jira_matrix')">
+                  <span class="m2a-card-tag">Scrum</span>
+                  <div style="font-size:20px;">🧩</div>
+                  <div style="font-size:15px; font-weight:700; margin-top:12px;">Jira Backlog Matrix</div>
+                  <div style="margin-top:8px; font-size:13px; color:#64748b;">Epics, tasks, sub-tasks, estimates, priorities, and acceptance criteria.</div>
+                </button>
+                <button id="m2aCard_custom" class="m2a-card" onclick="m2aChooseArtifact('custom')">
+                  <span class="m2a-card-tag">Flexible</span>
+                  <div style="font-size:20px;">✨</div>
+                  <div style="font-size:15px; font-weight:700; margin-top:12px;">Custom Format / Prompt</div>
+                  <div style="margin-top:8px; font-size:13px; color:#64748b;">Provide your own structure guidance or custom document framework in the box below.</div>
+                </button>
+              </div>
+
+              <div style="margin-top:18px;">
+                <label style="display:block; margin-bottom:8px; font-size:14px; font-weight:700; color:#64748b; letter-spacing:0.04em; text-transform:uppercase;">Additional Custom Guidelines (Optional):</label>
+                <input id="m2aGuidelines" placeholder='e.g., "Highlight security compliance", "Keep concise"...' />
+              </div>
+
+              <div id="m2aCustomWrap" class="hidden" style="margin-top:18px;">
+                <label style="display:block; margin-bottom:8px; font-size:14px; font-weight:700; color:#64748b; letter-spacing:0.04em; text-transform:uppercase;">Custom Format / Prompt:</label>
+                <textarea id="m2aCustomFormat" rows="3" placeholder="Define the exact structure, sections, and style you want."></textarea>
+              </div>
+            </div>
+
+            <div class="m2a-step">
+              <div class="m2a-step-title">
+                <span>4. Target Audience Tone</span>
+              </div>
+              <div class="m2a-step-subtitle">
+                Choose who this artifact is for, then click Run to generate the document from your selected email messages.
+              </div>
+              <div style="margin-top:18px;">
+                <label style="display:block; margin-bottom:8px; font-size:14px; font-weight:700; color:#64748b; letter-spacing:0.04em; text-transform:uppercase;">Target Audience Tone:</label>
+                <select id="m2aAudience">
+                  <option value="ba_po">Business Analysts & Product Owners</option>
+                  <option value="eng">Engineering Team</option>
+                  <option value="csuite">C-Suite</option>
+                  <option value="qa">QA Leads</option>
+                </select>
+              </div>
+              <div class="m2a-runbar">
+                <button class="m2a-run-btn" onclick="m2aGenerate()">Run</button>
+              </div>
+            </div>
+
+            <div class="m2a-step">
+              <div class="m2a-step-title">
+                <span>5. Generated Artifact</span>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button class="m2a-toolbar-btn" onclick="m2aSaveDoc()">Save Document</button>
+                  <button class="m2a-toolbar-btn" onclick="m2aCopy()">Copy</button>
+                  <button class="m2a-toolbar-btn" onclick="m2aExportMd()">Export .MD</button>
+                </div>
+              </div>
+              <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                <button class="m2a-toolbar-btn" onclick="m2aShowTab('preview')">Preview</button>
+                <button class="m2a-toolbar-btn" onclick="m2aShowTab('code')">Edit Code</button>
+                <button class="m2a-toolbar-btn" onclick="m2aSetRefine('+ Acceptance Criteria')">+ Acceptance Criteria</button>
+                <button class="m2a-toolbar-btn" onclick="m2aSetRefine('+ Security section')">+ Security section</button>
+                <button class="m2a-toolbar-btn" onclick="m2aSetRefine('+ Table format')">+ Table format</button>
+                <button class="m2a-toolbar-btn" onclick="m2aSetRefine('+ Technical tone')">+ Technical tone</button>
+                <button class="m2a-toolbar-btn" onclick="m2aToggleHistory()">Workspace</button>
+              </div>
+              <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                <input id="m2aRefineInput" placeholder="Refine the current artifact..." style="flex:1; min-width:220px;" />
+                <button style="width:auto;" onclick="m2aRefine()">Refine</button>
+              </div>
+              <div id="m2aLoading" style="display:none; margin-top:10px; color:#2563eb;">Generating...</div>
+              <div style="margin-top:12px;">
+                <div id="m2aAiMeta" style="font-size:12px; color:#64748b;"></div>
+                <div id="m2aPreview" style="margin-top:10px; padding:12px; border:1px solid #e2e8f0; border-radius:10px; background:#fff; font-family: ui-serif, Georgia, Cambria, 'Times New Roman', Times, serif; white-space: pre-wrap;"></div>
+                <textarea id="m2aCode" class="hidden" rows="14" placeholder="Generated markdown will appear here..."></textarea>
+              </div>
+            </div>
+          </div>
+
+          <div id="m2aHistoryDrawer" class="hidden" style="position:fixed; top:0; right:0; width:min(420px, 92vw); height:100vh; background:#ffffff; border-left:1px solid #e2e8f0; box-shadow:-12px 0 24px rgba(15,23,42,0.08); padding:16px; overflow:auto; z-index:60;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <h3 style="margin:0; font-size:16px; color:#0f172a;">Saved Artifacts</h3>
+              <button class="button-secondary" onclick="m2aToggleHistory()">Close</button>
+            </div>
+            <div id="m2aHistoryList" style="margin-top:12px;"></div>
+          </div>
+        </div>
+
+        <div id="hr" class="card hidden">
+          <h2>HR Policy Chatbot</h2>
+          <p>Demo policy search. Replace with your HR policy corpus later.</p>
+          <input id="hrQuestion" placeholder="Ask about leave, working hours, or remote work" />
+          <button onclick="askHr()">Ask</button>
+          <div id="hrResult" class="result"></div>
+        </div>
+
+        <div id="joiner" class="card hidden">
+          <h2>New Joiner Buddy</h2>
+          <p>Starter onboarding plan for a new employee.</p>
+          <input id="joinerName" placeholder="Enter new joiner name" />
+          <button onclick="getJoinerGuide()">Generate plan</button>
+          <div id="joinerResult" class="result"></div>
+        </div>
+
+        <div id="admin" class="card hidden">
+          <h2>⚙️ ADMIN - Knowledge Source Settings</h2>
+          <p>Add multiple Confluence spaces independently and save the Groq API key separately for AI-powered answers.</p>
+          
+          <div class="status-panel">
+            <h3 class="panel-title" style="color: #1e40af;">Connection Status</h3>
+            <div id="connectionStatus" style="font-size: 13px; color: #64748b;">Not configured</div>
+            <div id="vectorStoreStatus" style="margin-top: 8px; font-size: 12px; color: #64748b;"></div>
+          </div>
+
+          <div class="subsection">
+            <h3 class="panel-title" style="color: #14213d;">Add Confluence Space</h3>
+            <p>Add as many spaces as you want. Each saved space is searched by the Knowledge Navigator.</p>
+          </div>
+
+          <div style="margin-top: 20px;">
+            <label style="display: block; margin-bottom: 8px; font-weight: 500; font-size: 14px;">Confluence Domain</label>
+            <p style="margin: 0 0 8px 0; font-size: 12px; color: #64748b;">Just the part BEFORE .atlassian.net<br/>Example: <strong>borgavakarshashikant</strong> (from borgavakarshashikant.atlassian.net)</p>
+            <input id="confluenceDomain" placeholder="borgavakarshashikant" />
+          </div>
+
+          <div style="margin-top: 16px;">
+            <label style="display: block; margin-bottom: 8px; font-weight: 500; font-size: 14px;">Space Key</label>
+            <p style="margin: 0 0 8px 0; font-size: 12px; color: #64748b;">The space ID from your URL (after /spaces/)<br/>Include the <strong>~</strong> prefix - the app will automatically extract the ID<br/>Example: <strong>~712020c1cc248ae90f478e81d6cf61438fd037</strong> or just <strong>712020c1cc248ae90f478e81d6cf61438fd037</strong></p>
+            <input id="confluenceSpaceKey" placeholder="~712020c1cc248ae90f478e81d6cf61438fd037" />
+          </div>
+
+          <div style="margin-top: 16px;">
+            <label style="display: block; margin-bottom: 8px; font-weight: 500; font-size: 14px;">Email (for API Access)</label>
+            <input id="confluenceEmail" placeholder="your-email@example.com" />
+          </div>
+
+          <div style="margin-top: 16px;">
+            <label style="display: block; margin-bottom: 8px; font-weight: 500; font-size: 14px;">API Token</label>
+            <p style="margin: 0 0 8px 0; font-size: 12px; color: #64748b;">Generate at: https://id.atlassian.com/manage-profile/security/api-tokens</p>
+            <input id="confluenceToken" type="password" placeholder="Your API token" />
+            <p style="margin: 8px 0 0 0; font-size: 12px; color: #64748b;">This same token field is also used when you click <strong>Re-sync</strong> for a saved space.</p>
+          </div>
+
+          <button onclick="saveConfluenceSpace()" style="margin-top: 20px;">Test & Add Space</button>
+
+          <div id="spacesList" class="space-list"></div>
+
+          <div class="subsection">
+            <h3 class="panel-title" style="color: #1e40af;">🤖 OpenRouter AI Setup</h3>
+            <p style="margin: 8px 0 12px 0; font-size: 13px; color: #1e40af;">Save the OpenRouter key separately. It is stored in the project `.env` file and used for AI-generated answers.</p>
+          </div>
+
+          <div style="margin-top: 16px;">
+            <label style="display: block; margin-bottom: 8px; font-weight: 500; font-size: 14px;">OpenRouter API Key</label>
+            <p style="margin: 0 0 8px 0; font-size: 12px; color: #64748b;">Get your API key at: https://openrouter.ai/keys</p>
+            <input id="openrouterApiKey" type="password" placeholder="Your OpenRouter API key (sk-or-v1-...)" />
+            <div id="openrouterStatus" style="margin-top: 8px; font-size: 12px; color: #64748b;"></div>
+          </div>
+
+          <button onclick="saveOpenRouterKey()" style="margin-top: 20px;">Save OpenRouter API Key</button>
+          
+          <div id="adminResult" class="result hidden" style="margin-top: 16px;"></div>
+          
+          <div class="helper-panel">
+            <h3 class="panel-title" style="color: #92400e;">📝 Setup Instructions</h3>
+            <ol style="margin: 8px 0; padding-left: 20px; font-size: 13px; color: #92400e;">
+              <li>Go to <a href="https://id.atlassian.com/manage-profile/security/api-tokens" target="_blank" style="color: #d97706;">https://id.atlassian.com/manage-profile/security/api-tokens</a></li>
+              <li>Click "Create API token" and give it a name (e.g., "Buddy App")</li>
+              <li>Use the Confluence form to add one space at a time with its own token</li>
+              <li>Use the OpenRouter form separately if you want AI-generated answers</li>
+              <li>The Knowledge Navigator searches across every saved space</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="appToast" class="toast hidden"></div>
+
+    <script>
+      document.querySelectorAll('.sidebar-item').forEach((item) => {
+        item.addEventListener('click', () => {
+          document.querySelectorAll('.sidebar-item').forEach((i) => i.classList.remove('active'));
+          item.classList.add('active');
+          document.querySelectorAll('.card').forEach((card) => card.classList.add('hidden'));
+          const target = item.dataset.target;
+          if (target) {
+            document.getElementById(target).classList.remove('hidden');
+          }
+        });
+      });
+
+      window.addEventListener('load', () => {
+        loadAdminConfig();
+      });
+
+      function showAdminMessage(message, isError = false) {
+        const result = document.getElementById('adminResult');
+        result.innerHTML = '<span style="color: ' + (isError ? '#dc2626' : '#059669') + ';">' + message + '</span>';
+        result.classList.remove('hidden');
+      }
+
+      let toastTimer = null;
+
+      function showToast(message, type = 'success') {
+        const toast = document.getElementById('appToast');
+        toast.textContent = message;
+        toast.className = 'toast ' + (type === 'error' ? 'error' : 'success');
+        if (toastTimer) {
+          clearTimeout(toastTimer);
+        }
+        toastTimer = setTimeout(() => {
+          toast.className = 'toast hidden';
+        }, 3500);
+      }
+
+      function renderSpaces(spaces) {
+        const list = document.getElementById('spacesList');
+        if (!spaces || spaces.length === 0) {
+          list.innerHTML = '<div class="space-item"><div class="space-item-title">No Confluence spaces saved yet</div><div class="space-item-meta">Add your first space above.</div></div>';
+          return;
+        }
+
+        let html = '';
+        spaces.forEach((space, index) => {
+          html += '<div class="space-item">';
+          html += '<div class="space-item-title">' + (index + 1) + '. ' + space.domain + ' / ' + space.spaceKey + '</div>';
+          html += '<div class="space-item-meta">';
+          html += 'Email: ' + (space.email || '-') + '<br/>';
+          html += 'Indexed pages: ' + (space.pageCount || 0) + '<br/>';
+          html += 'Indexed chunks: ' + (space.chunkCount || 0);
+          if (space.lastSyncedAt) {
+            html += '<br/>Last sync: ' + space.lastSyncedAt;
+          }
+          if (space.vectorSync && space.vectorSync.status) {
+            html += '<br/>Vector sync: ' + space.vectorSync.status;
+            if (space.vectorSync.indexedCount) {
+              html += ' (' + space.vectorSync.indexedCount + ' chunks)';
+            }
+            if (space.vectorSync.message) {
+              html += '<br/><span style="color:#dc2626;">' + space.vectorSync.message + '</span>';
+            }
+          }
+          html += '</div>';
+          html += '<div class="space-actions">';
+          html += '<button class="button-secondary" onclick="resyncSpace(\'' + space.id + '\')">Re-sync</button>';
+          html += '<button class="button-danger" onclick="deleteSpace(\'' + space.id + '\')">Delete</button>';
+          html += '</div>';
+          html += '</div>';
+        });
+        list.innerHTML = html;
+      }
+
+      function updateAdminStatus(data) {
+        if (data.spaceCount > 0) {
+          document.getElementById('connectionStatus').innerHTML =
+            '✅ <span style="color: #059669;">' + data.spaceCount + ' Confluence space(s) connected</span>';
+        } else {
+          document.getElementById('connectionStatus').innerHTML =
+            '<span style="color: #64748b;">No Confluence spaces configured yet</span>';
+        }
+
+        if (data.openrouterConfigured) {
+          document.getElementById('openrouterStatus').innerHTML =
+            '✅ <span style="color: #059669;">OpenRouter API configured in .env - AI-powered answers enabled</span>';
+        } else {
+          document.getElementById('openrouterStatus').innerHTML =
+            '<span style="color: #64748b;">Optional - save once to enable AI-generated answers</span>';
+        }
+
+        if (data.vectorStore) {
+          const vectorState = data.vectorStore.enabled ? '✅' : 'ℹ️';
+          document.getElementById('vectorStoreStatus').innerHTML =
+            vectorState + ' Vector search: ' + (data.vectorStore.message || 'Local retrieval only');
+        } else {
+          document.getElementById('vectorStoreStatus').innerHTML =
+            'ℹ️ Vector search: Local retrieval only';
+        }
+
+        renderSpaces(data.spaces || []);
+        const knowledgeSpaces = document.getElementById('knowledgeConnectedSpaces');
+        const knowledgeHint = document.getElementById('knowledgeRuntimeHint');
+        if (knowledgeSpaces) {
+          knowledgeSpaces.textContent = 'Connected spaces: ' + (data.spaceCount || 0);
+        }
+        if (knowledgeHint) {
+          const vectorMessage = data.vectorStore && data.vectorStore.message ? data.vectorStore.message : 'Local retrieval only';
+          knowledgeHint.textContent = vectorMessage + (data.openrouterConfigured ? ' • AI answer generation enabled' : ' • AI answer generation optional');
+        }
+      }
+
+      function loadAdminConfig() {
+        fetch('/api/admin/confluence/config')
+          .then(res => res.json())
+          .then(data => {
+            updateAdminStatus(data);
+          })
+          .catch(err => console.log('No config found yet'));
+      }
+
+      async function saveConfluenceSpace() {
+        const domain = document.getElementById('confluenceDomain').value;
+        const spaceKey = document.getElementById('confluenceSpaceKey').value;
+        const email = document.getElementById('confluenceEmail').value;
+        const token = document.getElementById('confluenceToken').value;
+
+        if (!domain.trim() || !spaceKey.trim() || !email.trim() || !token.trim()) {
+          showAdminMessage('❌ Please fill in all Confluence fields and API token before adding a space', true);
+          return;
+        }
+
+        showAdminMessage('⏳ Testing Confluence connection and saving space...');
+
+        try {
+          const res = await fetch('/api/admin/confluence/space', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ domain, spaceKey, email, token })
+          });
+          const data = await res.json();
+          
+          if (res.ok) {
+            updateAdminStatus(data);
+            let message = '✅ Confluence space saved successfully. Indexed pages: ' + (data.pageCount || 0) + ', chunks: ' + (data.chunkCount || 0);
+            if (data.vectorSync && data.vectorSync.message) {
+              message += '. ' + data.vectorSync.message;
+            }
+            showAdminMessage(message);
+            document.getElementById('confluenceToken').value = '';
+          } else {
+            const errorMsg = data.error || 'Unknown error occurred';
+            showAdminMessage('❌ ' + errorMsg, true);
+          }
+        } catch (err) {
+          showAdminMessage('❌ Network Error: ' + err.message, true);
+        }
+      }
+
+      async function saveOpenRouterKey() {
+        const openrouterApiKey = document.getElementById('openrouterApiKey').value;
+
+        if (!openrouterApiKey.trim()) {
+          showAdminMessage('❌ Please enter an OpenRouter API key before saving', true);
+          return;
+        }
+
+        showAdminMessage('⏳ Saving OpenRouter API key...');
+
+        try {
+          const res = await fetch('/api/admin/openrouter/config', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ openrouterApiKey })
+          });
+          const data = await res.json();
+
+          if (res.ok) {
+            updateAdminStatus(data);
+            showAdminMessage('✅ OpenRouter API key saved successfully');
+            document.getElementById('openrouterApiKey').value = '';
+          } else {
+            showAdminMessage('❌ ' + (data.error || 'Unknown error occurred'), true);
+          }
+        } catch (err) {
+          showAdminMessage('❌ Network Error: ' + err.message, true);
+        }
+      }
+
+      async function resyncSpace(spaceId) {
+        const token = document.getElementById('confluenceToken').value;
+        // #region debug-point A:resync-click
+        fetch("http://127.0.0.1:7777/event",{method:"POST",body:JSON.stringify({sessionId:"resync-no-answer",runId:"pre-fix",hypothesisId:"A",location:"index.html:resyncSpace",msg:"[DEBUG] Re-sync clicked",data:{spaceId,hasToken:!!(token&&token.trim()),tokenLength:(token||"").length},ts:Date.now()})}).catch(()=>{});
+        // #endregion
+        if (!token || !token.trim()) {
+          const message = '❌ Enter the Confluence API token in the API Token field above before clicking Re-sync';
+          showAdminMessage(message, true);
+          showToast(message, 'error');
+          return;
+        }
+
+        showAdminMessage('⏳ Re-syncing Confluence space...');
+
+        try {
+          const res = await fetch('/api/admin/confluence/space/resync', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ spaceId, token })
+          });
+          const data = await res.json();
+          // #region debug-point B:resync-response
+          fetch("http://127.0.0.1:7777/event",{method:"POST",body:JSON.stringify({sessionId:"resync-no-answer",runId:"pre-fix",hypothesisId:"B",location:"index.html:resyncSpace",msg:"[DEBUG] Re-sync response received",data:{spaceId,status:res.status,ok:res.ok,hasError:!!data.error,message:data.message||"",pageCount:data.pageCount||0,chunkCount:data.chunkCount||0},ts:Date.now()})}).catch(()=>{});
+          // #endregion
+
+          if (res.ok) {
+            updateAdminStatus(data);
+            let message = '✅ Confluence space re-synced successfully. Indexed pages: ' + (data.pageCount || 0) + ', chunks: ' + (data.chunkCount || 0);
+            if (data.vectorSync && data.vectorSync.message) {
+              message += '. ' + data.vectorSync.message;
+            }
+            showAdminMessage(message);
+            showToast(message, 'success');
+            document.getElementById('confluenceToken').value = '';
+          } else {
+            const message = '❌ ' + (data.error || 'Unknown error occurred');
+            showAdminMessage(message, true);
+            showToast(message, 'error');
+          }
+        } catch (err) {
+          const message = '❌ Network Error: ' + err.message;
+          showAdminMessage(message, true);
+          showToast(message, 'error');
+        }
+      }
+
+      async function deleteSpace(spaceId) {
+        const confirmed = window.confirm('Delete this Confluence space from Buddy App?');
+        if (!confirmed) {
+          return;
+        }
+
+        showAdminMessage('⏳ Deleting Confluence space...');
+
+        try {
+          const res = await fetch('/api/admin/confluence/space/delete', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ spaceId })
+          });
+          const data = await res.json();
+
+          if (res.ok) {
+            updateAdminStatus(data);
+            showAdminMessage('✅ Confluence space deleted successfully');
+          } else {
+            showAdminMessage('❌ ' + (data.error || 'Unknown error occurred'), true);
+          }
+        } catch (err) {
+          showAdminMessage('❌ Network Error: ' + err.message, true);
+        }
+      }
+
+      function setKnowledgeQuestion(text) {
+        document.getElementById('knowledgeQuestion').value = text;
+      }
+
+      function escapeHtml(value) {
+        return String(value || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      async function askKnowledge() {
+        const question = document.getElementById('knowledgeQuestion').value;
+        if (!question.trim()) {
+          return;
+        }
+
+        const thread = document.getElementById('knowledgeThread');
+        const userRow = document.createElement('div');
+        userRow.className = 'knowledge-row user';
+        userRow.innerHTML =
+          '<div class="knowledge-bubble">' + escapeHtml(question.trim()) + '</div>' +
+          '<div class="knowledge-avatar user">👤</div>';
+        thread.appendChild(userRow);
+
+        const answerId = 'knowledgeAnswer_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+        const confidenceId = answerId + '_confidence';
+        const methodId = answerId + '_method';
+        const errorId = answerId + '_error';
+        const tipId = answerId + '_tip';
+        const sourcesId = answerId + '_sources';
+        const loadingId = answerId + '_loading';
+
+        const resultRow = document.createElement('div');
+        resultRow.className = 'knowledge-row';
+        resultRow.innerHTML =
+          '<div class="knowledge-avatar bot">🤖</div>' +
+          '<div class="knowledge-bubble">' +
+            '<div id="' + loadingId + '" class="knowledge-loading">' +
+              '<span class="knowledge-loading-dot"></span>' +
+              '<span>Searching indexed Confluence chunks and generating answer...</span>' +
+            '</div>' +
+            '<div id="' + answerId + '" class="knowledge-answer"></div>' +
+            '<div id="' + confidenceId + '" class="knowledge-meta"></div>' +
+            '<div id="' + methodId + '" class="knowledge-meta"></div>' +
+            '<div id="' + errorId + '" class="knowledge-error hidden"></div>' +
+            '<div id="' + tipId + '" class="knowledge-tip hidden"></div>' +
+            '<div id="' + sourcesId + '" class="knowledge-sources"></div>' +
+          '</div>';
+        thread.appendChild(resultRow);
+        thread.scrollTop = thread.scrollHeight;
+
+        const loading = document.getElementById(loadingId);
+        const answer = document.getElementById(answerId);
+        const confidence = document.getElementById(confidenceId);
+        const method = document.getElementById(methodId);
+        const sources = document.getElementById(sourcesId);
+        const aiError = document.getElementById(errorId);
+        const tip = document.getElementById(tipId);
+
+        try {
+          const res = await fetch('/api/knowledge/query', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ question })
+          });
+          const data = await res.json();
+          
+          loading.classList.add('hidden');
+          
+          if (data.answer) {
+            answer.innerHTML = data.answer.replace(/\n/g, '<br/>');
+          }
+          
+          if (data.confidence !== undefined) {
+            const confidencePercent = Math.round(data.confidence * 100);
+            let confidenceLabel = 'Low';
+            let confidenceColor = '#dc2626';
+            if (confidencePercent >= 65) {
+              confidenceLabel = 'High';
+              confidenceColor = '#059669';
+            } else if (confidencePercent >= 30) {
+              confidenceLabel = 'Medium';
+              confidenceColor = '#d97706';
+            }
+            confidence.innerHTML =
+              '<div class="knowledge-meta-pill">Source match <span style="color:' + confidenceColor + '; font-weight:700;">' + confidenceLabel + '</span></div>' +
+              '<div class="knowledge-meta-pill">Score: ' + confidencePercent + '%</div>';
+          }
+
+          if (data.retrievalMethod) {
+            let methodLabel = data.retrievalMethod;
+            if (methodLabel === 'qdrant') methodLabel = 'Qdrant vector retrieval';
+            if (methodLabel === 'weaviate') methodLabel = 'Weaviate vector retrieval';
+            if (methodLabel === 'local') methodLabel = 'Local hybrid retrieval';
+            if (methodLabel === 'demo') methodLabel = 'Demo fallback';
+            method.innerHTML =
+              '<div class="knowledge-meta-pill">Retrieval: ' + methodLabel + '</div>';
+            if (data.aiModel) {
+              method.innerHTML +=
+                '<div class="knowledge-meta-pill">AI model: ' + data.aiModel + '</div>';
+            }
+          }
+
+          if (data.aiUsed === false && data.aiError) {
+            aiError.textContent = 'AI generation failed: ' + data.aiError;
+            aiError.classList.remove('hidden');
+          }
+          
+          if (data.sources && data.sources.length > 0) {
+            let sourcesHtml = '';
+            data.sources.forEach((source, idx) => {
+              sourcesHtml += '<div class="knowledge-source-card">';
+              sourcesHtml += '<div class="knowledge-source-head">';
+              sourcesHtml += '<div class="knowledge-source-label">Confluence Source ' + (idx + 1) + '</div>';
+              if (source.url) {
+                sourcesHtml += '<a class="knowledge-source-link" href="' + source.url + '" target="_blank">Open in Confluence ↗</a>';
+              }
+              sourcesHtml += '</div>';
+              sourcesHtml += '<div class="knowledge-source-title">' + (source.title || 'Document') + '</div>';
+              sourcesHtml += '<div class="knowledge-source-meta">';
+              if (source.spaceName) {
+                sourcesHtml += 'Space: ' + source.spaceName;
+              }
+              if (source.relevance) {
+                sourcesHtml += (source.spaceName ? ' • ' : '') + Math.round(source.relevance * 100) + '% relevant';
+              }
+              sourcesHtml += '</div>';
+              if (source.excerpt) {
+                sourcesHtml += '<div class="knowledge-source-meta" style="margin-top:8px;">' + source.excerpt + '</div>';
+              }
+              sourcesHtml += '</div>';
+            });
+            sources.innerHTML = sourcesHtml;
+          } else {
+            tip.textContent = 'Tip: You can add new Confluence spaces in the Admin Settings tab.';
+            tip.classList.remove('hidden');
+          }
+        } catch (err) {
+          loading.classList.add('hidden');
+          answer.innerHTML = 'Unable to load answer right now.';
+          aiError.textContent = 'Error: ' + err.message;
+          aiError.classList.remove('hidden');
+        }
+
+        document.getElementById('knowledgeQuestion').value = '';
+        thread.scrollTop = thread.scrollHeight;
+      }
+
+      const M2A_HISTORY_KEY = 'mail2artifact_history_v1';
+
+      const m2aState = {
+        threads: [],
+        selectedMessageIds: new Set(),
+        selectedThreadId: null,
+        activeTab: 'preview',
+        mode: 'demo',
+        artifactType: 'prd',
+        markdown: '',
+        lastAiModel: '',
+        lastAiError: '',
+      };
+
+      function m2aToggleHow() {
+        document.getElementById('m2aHow').classList.toggle('hidden');
+      }
+
+      function m2aUseSample(text) {
+        document.getElementById('m2aQuery').value = text;
+        m2aSetMode('demo');
+        m2aSearch();
+      }
+
+      function m2aSetMode(mode) {
+        m2aState.mode = mode === 'gmail' ? 'gmail' : 'demo';
+        document.getElementById('m2aModeDemoBtn').classList.toggle('active', m2aState.mode === 'demo');
+        document.getElementById('m2aModeGmailBtn').classList.toggle('active', m2aState.mode === 'gmail');
+        const notice = document.getElementById('m2aModeNotice');
+        if (m2aState.mode === 'gmail') {
+          notice.textContent = 'Live Gmail mode uses Google sign-in and searches your real email threads by partial subject line.';
+        } else {
+          notice.textContent = 'Demo Mailbox mode loads realistic sample MOM threads instantly.';
+        }
+      }
+
+      async function m2aConnectGmail() {
+        try {
+          const res = await fetch('/api/mail2artifact/gmail/auth-url');
+          const data = await res.json();
+          if (res.ok && data.url) {
+            window.open(data.url, '_blank');
+          } else {
+            document.getElementById('m2aThreads').innerHTML = '<div style="color:#dc2626;font-size:13px;">' + (data.error || 'Unable to start Gmail sign-in') + '</div>';
+          }
+        } catch (err) {
+          document.getElementById('m2aThreads').innerHTML = '<div style="color:#dc2626;font-size:13px;">Network error: ' + err.message + '</div>';
+        }
+      }
+
+      function m2aChooseArtifact(type) {
+        m2aState.artifactType = type;
+        document.getElementById('m2aArtifactType').value = type;
+        ['prd','user_stories','tech_spec','exec_mom','jira_matrix','custom'].forEach((key) => {
+          const card = document.getElementById('m2aCard_' + key);
+          if (card) card.classList.toggle('active', key === type);
+        });
+        m2aToggleCustom();
+      }
+
+      function m2aUpdateSelectedCount() {
+        const total = m2aState.threads.reduce((sum, t) => sum + ((t.messages || []).length), 0);
+        const selected = m2aState.selectedMessageIds.size;
+        document.getElementById('m2aStep2Title').textContent = '2. Review & Select Email Messages (' + selected + ' of ' + total + ' selected)';
+      }
+
+      function m2aShowTab(tab) {
+        m2aState.activeTab = tab;
+        const preview = document.getElementById('m2aPreview');
+        const code = document.getElementById('m2aCode');
+        if (tab === 'code') {
+          preview.classList.add('hidden');
+          code.classList.remove('hidden');
+          code.value = m2aState.markdown || '';
+        } else {
+          code.classList.add('hidden');
+          preview.classList.remove('hidden');
+          if (code.value && code.value !== m2aState.markdown) {
+            m2aState.markdown = code.value;
+          }
+          m2aRender();
+        }
+      }
+
+      function m2aEscapeHtml(text) {
+        return (text || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      function m2aRenderMarkdown(md) {
+        const escaped = m2aEscapeHtml(md || '');
+        const lines = escaped.split('\n');
+        const out = [];
+        let inCode = false;
+        for (const raw of lines) {
+          let line = raw;
+          if (line.trim().startsWith('```')) {
+            inCode = !inCode;
+            out.push(inCode ? '<pre style=\"background:#0f172a;color:#e2e8f0;padding:12px;border-radius:10px;overflow:auto;\"><code>' : '</code></pre>');
+            continue;
+          }
+          if (inCode) {
+            out.push(line);
+            continue;
+          }
+          if (/^######\s+/.test(line)) out.push('<h6 style=\"margin:12px 0 6px;font-size:13px;\">' + line.replace(/^######\s+/, '') + '</h6>');
+          else if (/^#####\s+/.test(line)) out.push('<h5 style=\"margin:14px 0 6px;font-size:14px;\">' + line.replace(/^#####\s+/, '') + '</h5>');
+          else if (/^####\s+/.test(line)) out.push('<h4 style=\"margin:16px 0 6px;font-size:15px;\">' + line.replace(/^####\s+/, '') + '</h4>');
+          else if (/^###\s+/.test(line)) out.push('<h3 style=\"margin:18px 0 8px;font-size:16px;\">' + line.replace(/^###\s+/, '') + '</h3>');
+          else if (/^##\s+/.test(line)) out.push('<h2 style=\"margin:20px 0 10px;font-size:18px;\">' + line.replace(/^##\s+/, '') + '</h2>');
+          else if (/^#\s+/.test(line)) out.push('<h1 style=\"margin:22px 0 10px;font-size:20px;\">' + line.replace(/^#\s+/, '') + '</h1>');
+          else if (/^\s*-\s+/.test(line)) out.push('<div style=\"margin:4px 0;\">• ' + line.replace(/^\s*-\s+/, '') + '</div>');
+          else if (/^\s*\d+\.\s+/.test(line)) out.push('<div style=\"margin:4px 0;\">' + line + '</div>');
+          else out.push('<div style=\"margin:6px 0;\">' + line + '</div>');
+        }
+        return out.join('\n').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\*(.+?)\*/g, '<em>$1</em>');
+      }
+
+      function m2aRender() {
+        const preview = document.getElementById('m2aPreview');
+        preview.innerHTML = m2aRenderMarkdown(m2aState.markdown || '');
+        const meta = document.getElementById('m2aAiMeta');
+        if (m2aState.lastAiModel || m2aState.lastAiError) {
+          meta.textContent = (m2aState.lastAiModel ? ('AI: ' + m2aState.lastAiModel) : '') + (m2aState.lastAiError ? (' | ' + m2aState.lastAiError) : '');
+        } else {
+          meta.textContent = '';
+        }
+      }
+
+      function m2aToggleHistory() {
+        const drawer = document.getElementById('m2aHistoryDrawer');
+        drawer.classList.toggle('hidden');
+        if (!drawer.classList.contains('hidden')) {
+          m2aRenderHistory();
+        }
+      }
+
+      function m2aLoadHistory() {
+        try {
+          return JSON.parse(localStorage.getItem(M2A_HISTORY_KEY) || '[]');
+        } catch {
+          return [];
+        }
+      }
+
+      function m2aSaveHistory(items) {
+        localStorage.setItem(M2A_HISTORY_KEY, JSON.stringify(items || []));
+      }
+
+      function m2aRenderHistory() {
+        const list = document.getElementById('m2aHistoryList');
+        const items = m2aLoadHistory();
+        if (!items.length) {
+          list.innerHTML = '<div style=\"color:#64748b;font-size:13px;\">No saved artifacts yet.</div>';
+          return;
+        }
+        let html = '';
+        items.slice().reverse().forEach((item) => {
+          const encodedId = encodeURIComponent(item.id || '');
+          html += '<div style=\"border:1px solid #e2e8f0;border-radius:12px;padding:10px;margin-top:10px;\">';
+          html += '<div style=\"font-size:13px;color:#0f172a;font-weight:600;\">' + m2aEscapeHtml(item.title || 'Untitled') + '</div>';
+          html += '<div style=\"font-size:12px;color:#64748b;margin-top:4px;\">' + m2aEscapeHtml(item.type || '-') + ' • ' + m2aEscapeHtml(item.audience || '-') + ' • ' + new Date(item.createdAt).toLocaleString() + '</div>';
+          html += '<div style=\"display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;\">';
+          html += '<button class=\"button-secondary\" data-id=\"' + encodedId + '\" onclick=\"m2aOpenSaved(decodeURIComponent(this.dataset.id))\">Open</button>';
+          html += '<button class=\"button-danger\" data-id=\"' + encodedId + '\" onclick=\"m2aDeleteSaved(decodeURIComponent(this.dataset.id))\">Delete</button>';
+          html += '</div>';
+          html += '</div>';
+        });
+        list.innerHTML = html;
+      }
+
+      function m2aOpenSaved(id) {
+        const items = m2aLoadHistory();
+        const doc = items.find((x) => x.id === id);
+        if (!doc) return;
+        m2aState.markdown = doc.markdown || '';
+        m2aChooseArtifact(doc.type || 'prd');
+        document.getElementById('m2aAudience').value = doc.audience || 'ba_po';
+        m2aShowTab('preview');
+      }
+
+      function m2aDeleteSaved(id) {
+        const items = m2aLoadHistory().filter((x) => x.id !== id);
+        m2aSaveHistory(items);
+        m2aRenderHistory();
+      }
+
+      function m2aSaveDoc() {
+        const type = m2aState.artifactType || document.getElementById('m2aArtifactType').value;
+        const audience = document.getElementById('m2aAudience').value;
+        const title = (m2aState.threads.find((t) => t.id === m2aState.selectedThreadId)?.subject || 'Mail2Artifact') + ' • ' + type;
+        const doc = {
+          id: 'doc_' + Date.now(),
+          title,
+          type,
+          audience,
+          markdown: m2aState.markdown || '',
+          createdAt: Date.now(),
+        };
+        const items = m2aLoadHistory();
+        items.push(doc);
+        m2aSaveHistory(items);
+        m2aRenderHistory();
+        document.getElementById('m2aHistoryDrawer').classList.remove('hidden');
+      }
+
+      async function m2aCopy() {
+        const text = m2aState.activeTab === 'code' ? document.getElementById('m2aCode').value : (m2aState.markdown || '');
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch {}
+      }
+
+      function m2aExportMd() {
+        const md = m2aState.activeTab === 'code' ? document.getElementById('m2aCode').value : (m2aState.markdown || '');
+        const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'mail2artifact.md';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      function m2aSetRefine(text) {
+        document.getElementById('m2aRefineInput').value = text;
+      }
+
+      function m2aGetSelectedMessages() {
+        const messages = [];
+        for (const thread of m2aState.threads) {
+          for (const msg of (thread.messages || [])) {
+            if (m2aState.selectedMessageIds.has(msg.id)) {
+              messages.push(msg);
+            }
+          }
+        }
+        return messages;
+      }
+
+      function m2aSelectAll() {
+        m2aState.selectedMessageIds = new Set();
+        for (const thread of m2aState.threads) {
+          for (const msg of (thread.messages || [])) {
+            m2aState.selectedMessageIds.add(msg.id);
+          }
+        }
+        m2aRenderThreads();
+        m2aUpdateSelectedCount();
+      }
+
+      function m2aDeselectAll() {
+        m2aState.selectedMessageIds = new Set();
+        m2aRenderThreads();
+        m2aUpdateSelectedCount();
+      }
+
+      function m2aToggleCustom() {
+        const type = m2aState.artifactType || document.getElementById('m2aArtifactType').value;
+        const wrap = document.getElementById('m2aCustomWrap');
+        if (type === 'custom') wrap.classList.remove('hidden');
+        else wrap.classList.add('hidden');
+      }
+
+      document.getElementById('m2aArtifactType').addEventListener('change', m2aToggleCustom);
+      m2aToggleCustom();
+      m2aSetMode('demo');
+      m2aChooseArtifact('prd');
+      m2aUpdateSelectedCount();
+
+      async function m2aSearch() {
+        const query = document.getElementById('m2aQuery').value.trim();
+        const target = m2aState.mode === 'gmail' ? '/api/mail2artifact/gmail/search' : '/api/mail2artifact/demo/search';
+        document.getElementById('m2aThreads').innerHTML = '<div style=\"color:#64748b;font-size:13px;\">Loading threads...</div>';
+        try {
+          const res = await fetch(target, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ query })
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            if (data.authUrl) {
+              document.getElementById('m2aThreads').innerHTML =
+                '<div style=\"color:#dc2626;font-size:13px;\">' + (data.error || 'Gmail not authorized') +
+                '<br/><a href=\"' + data.authUrl + '\" target=\"_blank\" style=\"color:#2563eb;\">Connect Gmail →</a></div>';
+            } else {
+              document.getElementById('m2aThreads').innerHTML = '<div style=\"color:#dc2626;font-size:13px;\">' + (data.error || 'Error') + '</div>';
+            }
+            return;
+          }
+          m2aState.threads = data.threads || [];
+          m2aState.selectedMessageIds = new Set();
+          m2aState.selectedThreadId = (m2aState.threads[0] || {}).id || null;
+          if (m2aState.mode === 'demo') {
+            m2aSelectAll();
+          } else {
+            m2aRenderThreads();
+            m2aUpdateSelectedCount();
+          }
+        } catch (err) {
+          document.getElementById('m2aThreads').innerHTML = '<div style=\"color:#dc2626;font-size:13px;\">Network error: ' + err.message + '</div>';
+        }
+      }
+
+      function m2aRenderThreads() {
+        const root = document.getElementById('m2aThreads');
+        if (!m2aState.threads.length) {
+          root.innerHTML = '<div style=\"color:#64748b;font-size:13px;\">No threads loaded yet. Use a sample or search.</div>';
+          return;
+        }
+        let html = '';
+        m2aState.threads.forEach((t) => {
+          const count = (t.messages || []).length;
+          const encodedThreadId = encodeURIComponent(t.id || '');
+          html += '<div style=\"border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin-top:10px;\">';
+          html += '<div style=\"display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;\">';
+          html += '<div>';
+          html += '<div style=\"font-weight:600;color:#0f172a;\">' + m2aEscapeHtml(t.subject || 'Untitled') + '</div>';
+          html += '<div style=\"font-size:12px;color:#64748b;margin-top:4px;\">' + count + ' messages • ' + m2aEscapeHtml(t.lastDate || '-') + '</div>';
+          if (t.snippet) html += '<div style=\"font-size:12px;color:#475569;margin-top:6px;\">' + m2aEscapeHtml(t.snippet) + '</div>';
+          html += '</div>';
+          html += '<div style=\"display:flex;gap:8px;flex-wrap:wrap;align-items:center;\">';
+          html += '<button class=\"button-secondary\" data-id=\"' + encodedThreadId + '\" onclick=\"m2aToggleThread(decodeURIComponent(this.dataset.id))\">Toggle</button>';
+          html += '</div>';
+          html += '</div>';
+          html += '<div id=\"m2aThread_' + t.id + '\" class=\"hidden\" style=\"margin-top:10px;\">';
+          html += '<div style=\"display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;\">';
+          html += '<button class=\"button-secondary\" data-id=\"' + encodedThreadId + '\" onclick=\"m2aSelectThreadAll(decodeURIComponent(this.dataset.id))\">Select All</button>';
+          html += '<button class=\"button-secondary\" data-id=\"' + encodedThreadId + '\" onclick=\"m2aDeselectThreadAll(decodeURIComponent(this.dataset.id))\">Deselect All</button>';
+          html += '</div>';
+          (t.messages || []).forEach((m) => {
+            const checked = m2aState.selectedMessageIds.has(m.id) ? 'checked' : '';
+            const encodedMsgId = encodeURIComponent(m.id || '');
+            html += '<div style=\"border:1px solid #e2e8f0;border-radius:10px;padding:10px;margin-top:8px;background:#f8fafc;\">';
+            html += '<div style=\"display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;\">';
+            html += '<label style=\"display:flex;gap:8px;align-items:center;cursor:pointer;\">';
+            html += '<input type=\"checkbox\" data-id=\"' + encodedMsgId + '\" ' + checked + ' onchange=\"m2aToggleMsg(decodeURIComponent(this.dataset.id), this.checked)\" />';
+            html += '<span style=\"font-size:13px;color:#0f172a;font-weight:600;\">' + m2aEscapeHtml(m.from || '-') + '</span>';
+            html += '</label>';
+            html += '<div style=\"font-size:12px;color:#64748b;\">' + m2aEscapeHtml(m.date || '-') + '</div>';
+            html += '</div>';
+            if (m.snippet) html += '<div style=\"font-size:12px;color:#475569;margin-top:6px;\">' + m2aEscapeHtml(m.snippet) + '</div>';
+            html += '<div style=\"margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;\">';
+            html += '<button class=\"button-secondary\" data-id=\"' + encodedMsgId + '\" onclick=\"m2aToggleBody(decodeURIComponent(this.dataset.id))\">Full Body</button>';
+            html += '</div>';
+            html += '<div id=\"m2aBody_' + m.id + '\" class=\"hidden\" style=\"margin-top:8px;font-size:12px;color:#0f172a;white-space:pre-wrap;\">' + m2aEscapeHtml(m.body || '') + '</div>';
+            html += '</div>';
+          });
+          html += '</div>';
+          html += '</div>';
+        });
+        root.innerHTML = html;
+        m2aUpdateSelectedCount();
+      }
+
+      function m2aToggleThread(id) {
+        const el = document.getElementById('m2aThread_' + id);
+        if (el) el.classList.toggle('hidden');
+      }
+
+      function m2aToggleBody(id) {
+        const el = document.getElementById('m2aBody_' + id);
+        if (el) el.classList.toggle('hidden');
+      }
+
+      function m2aToggleMsg(id, checked) {
+        if (checked) m2aState.selectedMessageIds.add(id);
+        else m2aState.selectedMessageIds.delete(id);
+        m2aUpdateSelectedCount();
+      }
+
+      function m2aSelectThreadAll(threadId) {
+        const thread = m2aState.threads.find((t) => t.id === threadId);
+        if (!thread) return;
+        (thread.messages || []).forEach((m) => m2aState.selectedMessageIds.add(m.id));
+        m2aRenderThreads();
+        m2aUpdateSelectedCount();
+      }
+
+      function m2aDeselectThreadAll(threadId) {
+        const thread = m2aState.threads.find((t) => t.id === threadId);
+        if (!thread) return;
+        (thread.messages || []).forEach((m) => m2aState.selectedMessageIds.delete(m.id));
+        m2aRenderThreads();
+        m2aUpdateSelectedCount();
+      }
+
+      async function m2aGenerate() {
+        const messages = m2aGetSelectedMessages();
+        const artifactType = m2aState.artifactType || document.getElementById('m2aArtifactType').value;
+        const audience = document.getElementById('m2aAudience').value;
+        const guidelines = document.getElementById('m2aGuidelines').value;
+        const customFormat = document.getElementById('m2aCustomFormat')?.value || '';
+        if (!messages.length) {
+          m2aState.markdown = 'Select at least one email message to generate an artifact.';
+          m2aRender();
+          return;
+        }
+        document.getElementById('m2aLoading').style.display = 'block';
+        try {
+          const res = await fetch('/api/mail2artifact/generate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ messages, artifactType, audience, guidelines, customFormat })
+          });
+          const data = await res.json();
+          document.getElementById('m2aLoading').style.display = 'none';
+          if (!res.ok) {
+            m2aState.markdown = 'Error: ' + (data.error || 'Unknown error');
+            m2aState.lastAiError = data.error || '';
+            m2aRender();
+            return;
+          }
+          m2aState.markdown = data.markdown || '';
+          m2aState.lastAiModel = data.aiModel || '';
+          m2aState.lastAiError = data.aiError || '';
+          m2aShowTab('preview');
+        } catch (err) {
+          document.getElementById('m2aLoading').style.display = 'none';
+          m2aState.markdown = 'Network error: ' + err.message;
+          m2aRender();
+        }
+      }
+
+      async function m2aRefine() {
+        const instruction = document.getElementById('m2aRefineInput').value.trim();
+        const current = m2aState.activeTab === 'code' ? document.getElementById('m2aCode').value : (m2aState.markdown || '');
+        if (!instruction) return;
+        document.getElementById('m2aLoading').style.display = 'block';
+        try {
+          const res = await fetch('/api/mail2artifact/refine', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ markdown: current, instruction })
+          });
+          const data = await res.json();
+          document.getElementById('m2aLoading').style.display = 'none';
+          if (!res.ok) {
+            m2aState.lastAiError = data.error || 'Error';
+            m2aRender();
+            return;
+          }
+          m2aState.markdown = data.markdown || current;
+          m2aState.lastAiModel = data.aiModel || '';
+          m2aState.lastAiError = data.aiError || '';
+          m2aShowTab('preview');
+        } catch (err) {
+          document.getElementById('m2aLoading').style.display = 'none';
+          m2aState.lastAiError = err.message;
+          m2aRender();
+        }
+      }
+
+      async function askHr() {
+        const question = document.getElementById('hrQuestion').value;
+        const res = await fetch('/api/hr/query', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question })
+        });
+        const data = await res.json();
+        document.getElementById('hrResult').textContent = JSON.stringify(data, null, 2);
+      }
+
+      async function getJoinerGuide() {
+        const name = document.getElementById('joinerName').value;
+        const res = await fetch('/api/joiner/guide', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name })
+        });
+        const data = await res.json();
+        document.getElementById('joinerResult').textContent = JSON.stringify(data, null, 2);
+      }
+    </script>
+  </body>
+</html>

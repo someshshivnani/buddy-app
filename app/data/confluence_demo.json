@@ -1,0 +1,20 @@
+[
+  {
+    "title": "Onboarding checklist",
+    "summary": "A guide for new employees covering account setup, tool access, and first-week expectations.",
+    "url": "https://example.atlassian.net/wiki/spaces/ENG/pages/1001",
+    "keywords": ["onboarding", "joiner", "first week", "setup"]
+  },
+  {
+    "title": "Release process",
+    "summary": "Information about deployment approvals, rollback, and incident handoff.",
+    "url": "https://example.atlassian.net/wiki/spaces/ENG/pages/1002",
+    "keywords": ["release", "deployment", "rollback", "incident"]
+  },
+  {
+    "title": "SRE incident response",
+    "summary": "A playbook for handling production incidents and communicating updates to stakeholders.",
+    "url": "https://example.atlassian.net/wiki/spaces/OPS/pages/1003",
+    "keywords": ["incident", "sre", "pager", "incident response"]
+  }
+]

@@ -1,0 +1,27 @@
+[
+  {
+    "mode": "PRD",
+    "subject": "Product Requirements Review",
+    "template": "Subject: {subject}\n\nHi team,\n\nThis draft summarizes the request for the PRD review.\n- Objective: {prompt}\n- Outcome: clarify feature scope and success metrics.\n- Next step: collect feedback from product and engineering."
+  },
+  {
+    "mode": "user stories",
+    "subject": "User Stories Draft",
+    "template": "Subject: {subject}\n\nHi team,\n\nDraft user stories prepared from the mailbox context.\n- As a user, I want {prompt} so that I can complete my task easily.\n- Acceptance criteria: the flow is tested end to end."
+  },
+  {
+    "mode": "technical specification",
+    "subject": "Technical Specification",
+    "template": "Subject: {subject}\n\nHi team,\n\nThe technical specification draft is ready.\n- Scope: {prompt}\n- Design notes: keep the implementation modular and observable."
+  },
+  {
+    "mode": "executive MOM",
+    "subject": "Executive Minutes of Meeting",
+    "template": "Subject: {subject}\n\nHi leadership,\n\nExecutive MOM summary:\n- Decision: {prompt}\n- Action owners: assigned by the team lead.\n- Follow-up date: next business review."
+  },
+  {
+    "mode": "custom prompt",
+    "subject": "Custom Prompt Output",
+    "template": "Subject: {subject}\n\nHi team,\n\nThis output is generated from the requested custom prompt.\nPrompt: {prompt}"
+  }
+]
