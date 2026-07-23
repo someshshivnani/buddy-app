@@ -1,0 +1,13 @@
+.git
+.gitignore
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.env
+.DS_Store
+.dbg/
+debug-*.md
+implementation_plan.md
+walkthrough.md
+task.md
