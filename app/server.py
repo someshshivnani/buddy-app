@@ -315,7 +315,10 @@ def request_json(url: str, *, method: str = "GET", headers: dict | None = None, 
         request.data = json.dumps(payload).encode("utf-8")
         request.add_header("Content-Type", "application/json")
     with urllib.request.urlopen(request, timeout=timeout, context=context) as response:
-        return json.loads(response.read().decode("utf-8"))
+        raw = response.read().decode("utf-8")
+        if not raw.strip():
+            return {}
+        return json.loads(raw)
 
 
 def qdrant_headers():
@@ -1028,17 +1031,179 @@ def mail2artifact_demo_search(query: str):
     return results or MAIL2ARTIFACT_DEMO_THREADS
 
 
-def gmail_load_tokens():
+def get_session_secret():
+    secret_value = get_runtime_env("BUDDY_SESSION_SECRET", "").strip()
+    if secret_value:
+        return secret_value
+    fallback = get_runtime_env("OPENROUTER_API_KEY", "").strip()
+    if fallback:
+        return fallback
+    return "buddy-dev-secret"
+
+
+def hmac_sha256(secret_value: str, payload: str):
+    return hashlib.sha256((secret_value + "::" + payload).encode("utf-8")).hexdigest()
+
+
+def sign_value(payload: str):
+    signature = hmac_sha256(get_session_secret(), payload)
+    return f"{payload}.{signature}"
+
+
+def verify_signed_value(value: str):
+    if not value or "." not in value:
+        return None
+    payload, signature = value.rsplit(".", 1)
+    expected = hmac_sha256(get_session_secret(), payload)
+    if not secrets.compare_digest(signature, expected):
+        return None
+    return payload
+
+
+def encode_cookie_value(raw: str):
+    encoded = base64.urlsafe_b64encode((raw or "").encode("utf-8")).decode("utf-8").rstrip("=")
+    return sign_value(encoded)
+
+
+def decode_cookie_value(value: str):
+    payload = verify_signed_value(value)
+    if not payload:
+        return None
+    padded = payload + "=" * (-len(payload) % 4)
+    try:
+        return base64.urlsafe_b64decode(padded.encode("utf-8")).decode("utf-8", errors="ignore")
+    except Exception:
+        return None
+
+
+def is_cloud_run():
+    return bool(os.getenv("K_SERVICE"))
+
+
+def gcp_metadata_access_token():
+    req = Request("http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token")
+    req.add_header("Metadata-Flavor", "Google")
+    with urllib.request.urlopen(req, timeout=5) as response:
+        data = json.loads(response.read().decode("utf-8"))
+        return data.get("access_token")
+
+
+def firestore_project_id():
+    value = get_runtime_env("FIRESTORE_PROJECT_ID", "").strip()
+    if value:
+        return value
+    value = get_runtime_env("GOOGLE_CLOUD_PROJECT", "").strip()
+    if value:
+        return value
+    value = get_runtime_env("GCP_PROJECT", "").strip()
+    return value
+
+
+def firestore_collection():
+    return get_runtime_env("FIRESTORE_GMAIL_COLLECTION", "gmail_tokens").strip() or "gmail_tokens"
+
+
+def firestore_headers():
+    access_token = gcp_metadata_access_token()
+    return {"Authorization": f"Bearer {access_token}"}
+
+
+def firestore_doc_url(doc_id: str):
+    project_id = firestore_project_id()
+    return f"https://firestore.googleapis.com/v1/projects/{quote(project_id)}/databases/(default)/documents/{quote(firestore_collection())}/{quote(doc_id)}"
+
+
+def firestore_doc_id_for_email(email: str):
+    return stable_uuid((email or "").strip().lower())
+
+
+def firestore_write_tokens(email: str, tokens: dict):
+    url = firestore_doc_url(firestore_doc_id_for_email(email))
+    payload = {
+        "fields": {
+            "email": {"stringValue": (email or "").strip()},
+            "tokensJson": {"stringValue": json.dumps(tokens or {}, ensure_ascii=False)},
+            "updatedAt": {"timestampValue": utc_now_iso()},
+        }
+    }
+    request_json(url, method="PATCH", headers=firestore_headers(), payload=payload, timeout=15)
+
+
+def firestore_read_tokens(email: str):
+    url = firestore_doc_url(firestore_doc_id_for_email(email))
+    data = request_json(url, method="GET", headers=firestore_headers(), timeout=15)
+    fields = data.get("fields", {}) or {}
+    tokens_raw = ((fields.get("tokensJson") or {}).get("stringValue") or "").strip()
+    if not tokens_raw:
+        return {}
+    return json.loads(tokens_raw)
+
+
+def firestore_delete_tokens(email: str):
+    url = firestore_doc_url(firestore_doc_id_for_email(email))
+    request_json(url, method="DELETE", headers=firestore_headers(), timeout=15)
+
+
+def local_tokens_map():
     if not GMAIL_TOKEN_FILE.exists():
         return {}
     try:
-        return json.loads(GMAIL_TOKEN_FILE.read_text(encoding="utf-8") or "{}")
+        data = json.loads(GMAIL_TOKEN_FILE.read_text(encoding="utf-8") or "{}")
     except Exception:
         return {}
+    if isinstance(data, dict) and ("access_token" in data or "refresh_token" in data):
+        return {"__default__": data}
+    return data if isinstance(data, dict) else {}
 
 
-def gmail_save_tokens(tokens: dict):
-    GMAIL_TOKEN_FILE.write_text(json.dumps(tokens), encoding="utf-8")
+def save_local_tokens_map(tokens_by_user: dict):
+    GMAIL_TOKEN_FILE.write_text(json.dumps(tokens_by_user or {}, ensure_ascii=False), encoding="utf-8")
+
+
+def gmail_store_tokens(email: str, tokens: dict):
+    email = (email or "").strip()
+    if not email:
+        return
+    if is_cloud_run() and firestore_project_id():
+        firestore_write_tokens(email, tokens or {})
+        return
+    tokens_by_user = local_tokens_map()
+    tokens_by_user[email] = tokens or {}
+    save_local_tokens_map(tokens_by_user)
+
+
+def gmail_load_tokens(email: str):
+    email = (email or "").strip()
+    if not email:
+        return {}
+    if is_cloud_run() and firestore_project_id():
+        try:
+            return firestore_read_tokens(email)
+        except urllib.error.HTTPError as error:
+            if error.code == 404:
+                return {}
+            raise
+    tokens_by_user = local_tokens_map()
+    if email in tokens_by_user:
+        return tokens_by_user.get(email) or {}
+    return tokens_by_user.get("__default__") or {}
+
+
+def gmail_delete_tokens(email: str):
+    email = (email or "").strip()
+    if not email:
+        return
+    if is_cloud_run() and firestore_project_id():
+        try:
+            firestore_delete_tokens(email)
+        except urllib.error.HTTPError as error:
+            if error.code != 404:
+                raise
+        return
+    tokens_by_user = local_tokens_map()
+    if email in tokens_by_user:
+        tokens_by_user.pop(email, None)
+        save_local_tokens_map(tokens_by_user)
 
 
 def gmail_client_config():
@@ -1048,23 +1213,43 @@ def gmail_client_config():
     return {"clientId": client_id, "clientSecret": client_secret, "redirectUri": redirect_uri}
 
 
-GMAIL_OAUTH_STATES = {}
+def build_oauth_state():
+    payload = json.dumps({"nonce": secrets.token_urlsafe(16), "ts": int(datetime.now(timezone.utc).timestamp())}, separators=(",", ":"))
+    encoded = base64.urlsafe_b64encode(payload.encode("utf-8")).decode("utf-8").rstrip("=")
+    return sign_value(encoded)
+
+
+def verify_oauth_state(state: str, max_age_seconds: int = 15 * 60):
+    decoded = verify_signed_value(state or "")
+    if not decoded:
+        return {"ok": False, "error": "Invalid OAuth state. Retry authorization."}
+    padded = decoded + "=" * (-len(decoded) % 4)
+    try:
+        raw = base64.urlsafe_b64decode(padded.encode("utf-8")).decode("utf-8")
+        data = json.loads(raw)
+    except Exception:
+        return {"ok": False, "error": "Invalid OAuth state. Retry authorization."}
+    ts = int(data.get("ts", 0) or 0)
+    now_ts = int(datetime.now(timezone.utc).timestamp())
+    if ts <= 0 or (now_ts - ts) > max_age_seconds:
+        return {"ok": False, "error": "OAuth state expired. Retry authorization."}
+    return {"ok": True}
 
 
 def gmail_build_auth_url():
     cfg = gmail_client_config()
     if not cfg["clientId"]:
         return {"error": "Missing GMAIL_CLIENT_ID in .env"}
-    state = secrets.token_urlsafe(24)
-    GMAIL_OAUTH_STATES[state] = utc_now_iso()
+    state = build_oauth_state()
     params = {
         "client_id": cfg["clientId"],
         "redirect_uri": cfg["redirectUri"],
         "response_type": "code",
-        "scope": "https://www.googleapis.com/auth/gmail.readonly",
+        "scope": "openid email profile https://www.googleapis.com/auth/gmail.readonly",
         "access_type": "offline",
         "prompt": "consent",
         "state": state,
+        "include_granted_scopes": "true",
     }
     return {"url": "https://accounts.google.com/o/oauth2/v2/auth?" + urlencode(params)}
 
@@ -1122,8 +1307,8 @@ def gmail_refresh_token(tokens: dict):
         return {"error": f"Token refresh failed: {error}"}
 
 
-def gmail_get_access_token():
-    tokens = gmail_load_tokens()
+def gmail_get_access_token(email: str):
+    tokens = gmail_load_tokens(email)
     access = tokens.get("access_token")
     expires_at = int(tokens.get("expires_at", 0) or 0)
     now_ts = int(datetime.now(timezone.utc).timestamp())
@@ -1133,7 +1318,7 @@ def gmail_get_access_token():
         refreshed = gmail_refresh_token(tokens)
         if refreshed.get("error"):
             return {"error": refreshed["error"]}
-        gmail_save_tokens(refreshed["tokens"])
+        gmail_store_tokens(email, refreshed["tokens"])
         return {"accessToken": refreshed["tokens"].get("access_token")}
     return {"error": "Gmail not authorized"}
 
@@ -1191,8 +1376,13 @@ def gmail_parse_headers(headers: list[dict]):
     return result
 
 
-def gmail_threads_search(query: str, limit: int = 3):
-    token = gmail_get_access_token()
+def gmail_get_profile_email(access_token: str):
+    profile = gmail_api_request("/users/me/profile", access_token)
+    return (profile.get("emailAddress") or "").strip()
+
+
+def gmail_threads_search(query: str, user_email: str, limit: int = 3):
+    token = gmail_get_access_token(user_email)
     if token.get("error"):
         auth = gmail_build_auth_url()
         return {"error": token["error"], "authUrl": auth.get("url"), "threads": []}
@@ -1293,8 +1483,8 @@ def openrouter_generate_markdown(messages: list[dict], artifact_type: str, audie
 
     candidate_models = [
         "openai/gpt-oss-20b:free",
-        "meta-llama/llama-3.3-70b-instruct:free",
-        "mistralai/mistral-7b-instruct:free",
+        "moonshotai/kimi-k2:free",
+        "openrouter/auto",
     ]
 
     last_error = None
@@ -1317,7 +1507,7 @@ def openrouter_generate_markdown(messages: list[dict], artifact_type: str, audie
         request.add_header("X-Title", "Buddy App")
         request.data = json.dumps(request_data).encode("utf-8")
         try:
-            with urllib.request.urlopen(request, timeout=35) as response:
+            with urllib.request.urlopen(request, timeout=25) as response:
                 raw_body = response.read().decode("utf-8")
                 print("Status:", response.status)
                 result = json.loads(raw_body)
@@ -1347,8 +1537,8 @@ def openrouter_refine_markdown(markdown: str, instruction: str):
     )
     candidate_models = [
         "openai/gpt-oss-20b:free",
-        "meta-llama/llama-3.3-70b-instruct:free",
-        "mistralai/mistral-7b-instruct:free",
+        "moonshotai/kimi-k2:free",
+        "openrouter/auto",
     ]
 
     last_error = None
@@ -1371,7 +1561,7 @@ def openrouter_refine_markdown(markdown: str, instruction: str):
         request.add_header("X-Title", "Buddy App")
         request.data = json.dumps(request_data).encode("utf-8")
         try:
-            with urllib.request.urlopen(request, timeout=35) as response:
+            with urllib.request.urlopen(request, timeout=25) as response:
                 raw_body = response.read().decode("utf-8")
                 print("Status:", response.status)
                 result = json.loads(raw_body)
@@ -1432,6 +1622,41 @@ def build_indexed_space(domain: str, space_key: str, email: str, pages: list[dic
 
 
 class BuddyHandler(BaseHTTPRequestHandler):
+    def is_secure_request(self):
+        proto = (self.headers.get("X-Forwarded-Proto") or "").lower()
+        if proto:
+            return proto == "https"
+        return False
+
+    def cookie_map(self):
+        raw = self.headers.get("Cookie") or ""
+        result = {}
+        for part in raw.split(";"):
+            part = part.strip()
+            if not part or "=" not in part:
+                continue
+            key, value = part.split("=", 1)
+            result[key.strip()] = value.strip()
+        return result
+
+    def get_cookie(self, name: str):
+        return self.cookie_map().get(name)
+
+    def current_gmail_user(self):
+        raw = self.get_cookie("buddy_gmail_user")
+        return decode_cookie_value(raw) if raw else None
+
+    def set_cookie_header(self, name: str, value: str, *, max_age: int | None = None):
+        parts = [f"{name}={value}", "Path=/", "SameSite=Lax", "HttpOnly"]
+        if max_age is not None:
+            parts.append(f"Max-Age={int(max_age)}")
+        if self.is_secure_request():
+            parts.append("Secure")
+        self.send_header("Set-Cookie", "; ".join(parts))
+
+    def clear_cookie_header(self, name: str):
+        self.send_header("Set-Cookie", f"{name}=; Path=/; Max-Age=0; SameSite=Lax; HttpOnly")
+
     def do_GET(self):
         parsed = urlparse(self.path)
         if parsed.path in ["/", "/index.html"]:
@@ -1462,15 +1687,20 @@ class BuddyHandler(BaseHTTPRequestHandler):
                 return
             self.send_json({"url": auth["url"]})
             return
+        if parsed.path == "/api/mail2artifact/gmail/status":
+            email = self.current_gmail_user()
+            self.send_json({"connected": bool(email), "email": email})
+            return
         if parsed.path == "/api/mail2artifact/gmail/oauth/callback":
             query = parse_qs(parsed.query or "")
             state = (query.get("state", [""]) or [""])[0]
             code = (query.get("code", [""]) or [""])[0]
-            if not state or state not in GMAIL_OAUTH_STATES:
+            state_check = verify_oauth_state(state)
+            if not state_check.get("ok"):
                 self.send_response(400)
                 self.send_header("Content-Type", "text/plain; charset=utf-8")
                 self.end_headers()
-                self.wfile.write(b"Invalid OAuth state. Retry authorization.")
+                self.wfile.write((state_check.get("error") or "Invalid OAuth state. Retry authorization.").encode("utf-8"))
                 return
             if not code:
                 self.send_response(400)
@@ -1485,11 +1715,41 @@ class BuddyHandler(BaseHTTPRequestHandler):
                 self.end_headers()
                 self.wfile.write(exchanged["error"].encode("utf-8"))
                 return
-            gmail_save_tokens(exchanged["tokens"])
+            tokens = exchanged.get("tokens") or {}
+            access = (tokens.get("access_token") or "").strip()
+            if not access:
+                self.send_response(400)
+                self.send_header("Content-Type", "text/plain; charset=utf-8")
+                self.end_headers()
+                self.wfile.write(b"Missing access token from Google OAuth exchange.")
+                return
+            try:
+                email = gmail_get_profile_email(access)
+            except Exception as error:
+                self.send_response(400)
+                self.send_header("Content-Type", "text/plain; charset=utf-8")
+                self.end_headers()
+                self.wfile.write(f"Failed to fetch Gmail profile: {error}".encode("utf-8"))
+                return
+            if not email:
+                self.send_response(400)
+                self.send_header("Content-Type", "text/plain; charset=utf-8")
+                self.end_headers()
+                self.wfile.write(b"Could not determine Gmail user email.")
+                return
+            gmail_store_tokens(email, tokens)
             self.send_response(200)
-            self.send_header("Content-Type", "text/plain; charset=utf-8")
+            self.set_cookie_header("buddy_gmail_user", encode_cookie_value(email), max_age=60 * 60 * 24 * 30)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
             self.end_headers()
-            self.wfile.write(b"Gmail connected. You can close this tab and return to Mail2Artifact.")
+            self.wfile.write(
+                b"<!doctype html><html><head><meta charset='utf-8'/><title>Gmail connected</title></head>"
+                b"<body style='font-family:system-ui, -apple-system, Segoe UI, Arial; padding:24px;'>"
+                b"<h2>Gmail connected</h2>"
+                b"<p>You can close this tab and return to Buddy.</p>"
+                b"<script>try{window.close();}catch(e){}; setTimeout(()=>{window.location.href='/'}, 1200);</script>"
+                b"</body></html>"
+            )
             return
         if parsed.path.startswith("/api/"):
             self.send_json({"error": "unsupported endpoint"}, status=404)
@@ -1661,12 +1921,28 @@ class BuddyHandler(BaseHTTPRequestHandler):
 
         if parsed.path == "/api/mail2artifact/gmail/search":
             query = (payload.get("query") or "").strip()
-            result = gmail_threads_search(query, limit=3)
+            email = self.current_gmail_user()
+            if not email:
+                auth = gmail_build_auth_url()
+                self.send_json({"error": "Gmail not authorized", "authUrl": auth.get("url")}, status=401)
+                return
+            result = gmail_threads_search(query, email, limit=3)
             if result.get("error"):
                 status = 401 if result.get("authUrl") else 400
                 self.send_json({"error": result["error"], "authUrl": result.get("authUrl")}, status=status)
                 return
             self.send_json({"threads": result.get("threads", [])})
+            return
+
+        if parsed.path == "/api/mail2artifact/gmail/disconnect":
+            email = self.current_gmail_user()
+            if email:
+                gmail_delete_tokens(email)
+            self.send_response(200)
+            self.clear_cookie_header("buddy_gmail_user")
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(json.dumps({"ok": True}).encode("utf-8"))
             return
 
         if parsed.path == "/api/mail2artifact/generate":

@@ -816,7 +816,7 @@
                 <button id="m2aModeDemoBtn" class="m2a-mode-btn dark active" onclick="m2aSetMode('demo')">Demo Mailbox</button>
                 <button id="m2aModeGmailBtn" class="m2a-mode-btn dark" onclick="m2aSetMode('gmail')">Live Gmail</button>
                 <button class="m2a-mode-btn dark" onclick="m2aToggleHistory()">Workspace</button>
-                <button class="m2a-google-btn" onclick="m2aConnectGmail()">Sign in with Google</button>
+                <button id="m2aGoogleBtn" class="m2a-google-btn" onclick="m2aConnectGmail()">Sign in with Google</button>
               </div>
             </div>
 
@@ -1490,6 +1490,7 @@
         markdown: '',
         lastAiModel: '',
         lastAiError: '',
+        gmailEmail: '',
       };
 
       function m2aToggleHow() {
@@ -1512,19 +1513,62 @@
         } else {
           notice.textContent = 'Demo Mailbox mode loads realistic sample MOM threads instantly.';
         }
+        m2aRefreshGmailStatus();
+      }
+
+      async function m2aRefreshGmailStatus() {
+        const btn = document.getElementById('m2aGoogleBtn');
+        if (!btn) return;
+        try {
+          const res = await fetch('/api/mail2artifact/gmail/status');
+          const data = await res.json();
+          if (res.ok && data.connected && data.email) {
+            m2aState.gmailEmail = data.email;
+            btn.textContent = 'Disconnect ' + data.email;
+          } else {
+            m2aState.gmailEmail = '';
+            btn.textContent = 'Sign in with Google';
+          }
+        } catch (err) {
+          m2aState.gmailEmail = '';
+          btn.textContent = 'Sign in with Google';
+        }
+      }
+
+      async function m2aDisconnectGmail() {
+        try {
+          await fetch('/api/mail2artifact/gmail/disconnect', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+          showToast('Gmail disconnected', 'success');
+        } catch (err) {
+          showToast('Failed to disconnect Gmail: ' + err.message, 'error');
+        } finally {
+          await m2aRefreshGmailStatus();
+        }
       }
 
       async function m2aConnectGmail() {
+        if (m2aState.gmailEmail) {
+          await m2aDisconnectGmail();
+          return;
+        }
         try {
           const res = await fetch('/api/mail2artifact/gmail/auth-url');
           const data = await res.json();
           if (res.ok && data.url) {
             window.open(data.url, '_blank');
+            showToast('Complete Google sign-in in the new tab, then return here.', 'success');
+            const started = Date.now();
+            const timer = setInterval(async () => {
+              await m2aRefreshGmailStatus();
+              if (m2aState.gmailEmail || (Date.now() - started) > 45000) {
+                clearInterval(timer);
+              }
+            }, 2000);
           } else {
-            document.getElementById('m2aThreads').innerHTML = '<div style="color:#dc2626;font-size:13px;">' + (data.error || 'Unable to start Gmail sign-in') + '</div>';
+            showToast(data.error || 'Unable to start Gmail sign-in', 'error');
           }
         } catch (err) {
-          document.getElementById('m2aThreads').innerHTML = '<div style="color:#dc2626;font-size:13px;">Network error: ' + err.message + '</div>';
+          showToast('Network error: ' + err.message, 'error');
         }
       }
 
@@ -1762,9 +1806,13 @@
           const data = await res.json();
           if (!res.ok) {
             if (data.authUrl) {
+              m2aState.mode = 'gmail';
+              document.getElementById('m2aModeDemoBtn').classList.toggle('active', false);
+              document.getElementById('m2aModeGmailBtn').classList.toggle('active', true);
+              showToast(data.error || 'Gmail not authorized', 'error');
+              window.open(data.authUrl, '_blank');
               document.getElementById('m2aThreads').innerHTML =
-                '<div style=\"color:#dc2626;font-size:13px;\">' + (data.error || 'Gmail not authorized') +
-                '<br/><a href=\"' + data.authUrl + '\" target=\"_blank\" style=\"color:#2563eb;\">Connect Gmail →</a></div>';
+                '<div style=\"color:#64748b;font-size:13px;\">Connect Gmail in the opened tab, then try Fetch Emails again.</div>';
             } else {
               document.getElementById('m2aThreads').innerHTML = '<div style=\"color:#dc2626;font-size:13px;\">' + (data.error || 'Error') + '</div>';
             }
@@ -1880,11 +1928,15 @@
         }
         document.getElementById('m2aLoading').style.display = 'block';
         try {
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 45000);
           const res = await fetch('/api/mail2artifact/generate', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ messages, artifactType, audience, guidelines, customFormat })
+            body: JSON.stringify({ messages, artifactType, audience, guidelines, customFormat }),
+            signal: controller.signal
           });
+          clearTimeout(timeoutId);
           const data = await res.json();
           document.getElementById('m2aLoading').style.display = 'none';
           if (!res.ok) {
@@ -1899,7 +1951,9 @@
           m2aShowTab('preview');
         } catch (err) {
           document.getElementById('m2aLoading').style.display = 'none';
-          m2aState.markdown = 'Network error: ' + err.message;
+          const message = err.name === 'AbortError' ? 'Request timed out. Try again.' : ('Network error: ' + err.message);
+          m2aState.markdown = message;
+          showToast(message, 'error');
           m2aRender();
         }
       }
@@ -1910,11 +1964,15 @@
         if (!instruction) return;
         document.getElementById('m2aLoading').style.display = 'block';
         try {
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 45000);
           const res = await fetch('/api/mail2artifact/refine', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ markdown: current, instruction })
+            body: JSON.stringify({ markdown: current, instruction }),
+            signal: controller.signal
           });
+          clearTimeout(timeoutId);
           const data = await res.json();
           document.getElementById('m2aLoading').style.display = 'none';
           if (!res.ok) {
@@ -1928,7 +1986,9 @@
           m2aShowTab('preview');
         } catch (err) {
           document.getElementById('m2aLoading').style.display = 'none';
-          m2aState.lastAiError = err.message;
+          const message = err.name === 'AbortError' ? 'Request timed out. Try again.' : err.message;
+          m2aState.lastAiError = message;
+          showToast(message, 'error');
           m2aRender();
         }
       }
